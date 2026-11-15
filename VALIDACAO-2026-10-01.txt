@@ -1,0 +1,57 @@
+VALIDAÇÃO LOCAL — 01/10/2026
+
+
+typecheck.log
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> vite-react-typescript-starter@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.app.json
+
+
+lint.log
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> vite-react-typescript-starter@0.0.0 lint
+> eslint .
+
+
+ebd-tests.log
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> vite-react-typescript-starter@0.0.0 test:ebd
+> node scripts/test-ebd.mjs
+
+EBD: períodos, chamadas, matrícula posterior, empates, faltas justificadas e valores aprovados.
+
+sql-results.log
+OK 20260817115413_core_schema.sql
+OK 20260817115432_authorization_core.sql
+OK 20260817170000_pessoas_familias_rls.sql
+OK 20260817230000_pessoas_fotos_storage.sql
+OK 20260817234000_portal_membros_financeiro_pix.sql
+OK 20260818001000_financeiro_departamentos_grupos.sql
+OK 20260818010000_ensino.sql
+OK 20260818020000_patrimonio.sql
+OK 20260818030000_agenda.sql
+OK 20260818040000_comunicacao_documentos.sql
+OK 20260818050000_configuracoes.sql
+OK 20260818060000_louvor_membros_cartoes_pwa.sql
+OK 20260818070000_comunicados_push.sql
+OK 20260818080000_admin_member_access.sql
+OK 20260818090000_member_portal_home_and_admin_grants.sql
+OK 20260818100000_principal_admin_repair.sql
+OK 20260818101000_person_admin_access_repair.sql
+OK 20260824090000_louvor_equipe_portal.sql
+OK 20260831110000_cadastro_familias_coral_portal.sql
+OK 20261001090000_ebd_relatorios.sql
+OK 20261001100000_filiacao_familias.sql
+OK 20261001110000_aniversarios.sql
+OK 20261001120000_site_publico_midia.sql
+PASS famílias: reciprocidade, papéis, idempotência e ciclo bloqueado
+PASS EBD: gravação atômica, chamada incompleta rejeitada, matrícula cancelada preservada
+PASS aniversários: duplicação bloqueada, função exclusiva do servidor
+PASS autorização: escopo de congregação, fila privada e site público somente leitura
+
+Build de produção: aprovado. 2.180 módulos. Avisos: caniuse-lite desatualizado e bundle principal acima de 500 kB.
+Navegador: home desktop/mobile e navegação de vídeos; Pessoas, Coral e relatório EBD com API simulada, sem erros JavaScript e sem overflow horizontal.
+Banco remoto e WhatsApp real não acessados. Leia ATUALIZACAO-2026-10-01.md.

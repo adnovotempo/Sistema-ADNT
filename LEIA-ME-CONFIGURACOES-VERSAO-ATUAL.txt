@@ -1,0 +1,39 @@
+CORREÇÃO DE CONFIGURAÇÕES — PROJETO ATUAL
+
+Esta pasta preserva os módulos e as migrations mais recentes do projeto,
+inclusive os arquivos 20260818060000 até 20260818101000.
+
+CONFIGURAÇÕES
+
+- A rota está em /dashboard/configuracoes.
+- O botão Configurações fica fixo na parte inferior da barra lateral.
+- O menu da conta, no canto superior direito, também abre Configurações.
+- A migration 20260818050000_configuracoes.sql já aparece como aplicada no banco
+  remoto informado anteriormente. Não crie outra migration e não execute essa
+  migration manualmente outra vez.
+
+PARA EXECUTAR NO WINDOWS
+
+1. Extraia toda a pasta.
+2. Esta versão já preserva o arquivo .env recebido com o projeto atual. Caso
+   você mova somente os arquivos de código para outra pasta, leve também o .env.
+3. Abra o terminal na raiz do projeto.
+4. Execute:
+
+   npm install
+   npm run dev
+
+5. Abra o endereço mostrado pelo Vite.
+
+Se o navegador já tinha uma versão anterior aberta, pressione Ctrl+F5. O nome
+do cache do aplicativo também foi atualizado para impedir que a interface antiga
+continue aparecendo. Se o .env estiver ausente, o sistema agora mostrará uma
+orientação na tela em vez de permanecer totalmente branco.
+
+VALIDAÇÕES DESTA ENTREGA
+
+- TypeScript: aprovado.
+- ESLint: aprovado.
+- Build de produção: aprovado.
+- Logo oficial SVG: conferida por hash contra o arquivo anexado.
+- Nenhuma migration existente foi alterada ou duplicada.

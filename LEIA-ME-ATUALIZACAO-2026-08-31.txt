@@ -1,0 +1,49 @@
+SISTEMA AD NOVO TEMPO — ATUALIZAÇÃO 31/08/2026
+
+Esta versão preserva todas as migrations anteriores e acrescenta somente:
+
+supabase/migrations/20260831110000_cadastro_familias_coral_portal.sql
+
+ANTES DE USAR AS NOVAS FUNÇÕES
+
+1. Abra o terminal na pasta do projeto vinculada ao Supabase.
+2. Execute:
+
+   npx supabase db push
+
+3. Confirme a migration pendente quando solicitado.
+4. Confira com:
+
+   npx supabase migration list
+
+5. A versão 20260831110000 deve aparecer em Local e Remote.
+
+IMPORTANTE: publicar o pacote no Netlify atualiza somente o site. O Netlify não
+executa migrations no Supabase. Se a tela Pessoas não carregar ou o Coral
+aparecer sem dados, confirme primeiro que a versão 20260831110000 está também na
+coluna Remote do comando acima.
+
+PRINCIPAIS MELHORIAS
+
+- Cadastro: estado civil, conversão e vínculo do cônjuge, datas brasileiras,
+  habilidade principal pesquisável, instrumento e cargo eclesiástico único.
+- Famílias: inclusão de pessoas existentes e definição de pai, mãe e filhos.
+- Financeiro: datas padronizadas, categoria pesquisável e descrição opcional.
+- Relatórios: cadastros incompletos e arte mensal de dizimistas sem valores.
+- Coral: maestro, integrantes, hinos, partituras, ensaios, escalas e comunicados.
+- Portal do Membro: foto visível e edição restrita à foto e ao apelido.
+
+DESENVOLVIMENTO
+
+Copie o seu arquivo .env para a pasta do projeto e execute:
+
+   npm install
+   npm run dev
+
+NETLIFY
+
+O projeto completo mantém netlify.toml. Para deploy manual, utilize o pacote
+Netlify Pronto, no qual index.html fica diretamente na raiz.
+
+Depois da publicação, faça uma atualização forçada com Ctrl + Shift + R ou
+abra o site em uma janela anônima.

@@ -1,0 +1,86 @@
+import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { AuthContextValue, AuthSession, AuthStatus, LoginCredentials, LoginResult } from '@/types/auth';
+import { supabase } from '@/lib/supabase';
+
+export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+function mapSession(session: { user: { id: string; email?: string; user_metadata?: Record<string, unknown> }; access_token?: string } | null): AuthSession | null {
+  if (!session) return null;
+  const metadata = session.user.user_metadata ?? {};
+  const name = typeof metadata.full_name === 'string'
+    ? metadata.full_name
+    : typeof metadata.name === 'string'
+      ? metadata.name
+      : null;
+  const avatarUrl = typeof metadata.avatar_url === 'string' ? metadata.avatar_url : null;
+  return {
+    user: { id: session.user.id, email: session.user.email ?? null, name, avatarUrl },
+    accessToken: session.access_token ?? null,
+  };
+}
+
+function translateAuthError(message: string): string {
+  const normalized = message.toLowerCase();
+  if (normalized.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
+  if (normalized.includes('email not confirmed')) return 'Este e-mail ainda não foi confirmado.';
+  if (normalized.includes('too many requests')) return 'Muitas tentativas. Aguarde alguns instantes e tente novamente.';
+  if (normalized.includes('network')) return 'Não foi possível conectar ao servidor. Verifique sua internet.';
+  return 'Não foi possível entrar. Confira seus dados e tente novamente.';
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [session, setSession] = useState<AuthSession | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(mapSession(data.session));
+      setStatus(data.session ? 'authenticated' : 'unauthenticated');
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      setSession(mapSession(nextSession));
+      setStatus(nextSession ? 'authenticated' : 'unauthenticated');
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const login = useCallback(async (credentials: LoginCredentials): Promise<LoginResult> => {
+    const { data, error } = await supabase.auth.signInWithPassword(credentials);
+    if (error) return { success: false, error: translateAuthError(error.message) };
+    setSession(mapSession(data.session));
+    setStatus('authenticated');
+    return { success: true };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setStatus('unauthenticated');
+  }, []);
+
+  const updatePassword = useCallback(async (password: string): Promise<LoginResult> => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return { success: false, error: 'Não foi possível definir a senha. Solicite um novo convite.' };
+    return { success: true };
+  }, []);
+
+  const value = useMemo<AuthContextValue>(() => ({
+    status,
+    session,
+    loading: status === 'loading',
+    login,
+    logout,
+    updatePassword,
+  }), [login, logout, session, status, updatePassword]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

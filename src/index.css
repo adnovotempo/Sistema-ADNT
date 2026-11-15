@@ -1,0 +1,118 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    touch-action: pan-x pan-y;
+  }
+
+  body {
+    @apply bg-surface-50 text-surface-900 font-sans antialiased;
+    line-height: 1.5;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+    line-height: 1.2;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-white;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-surface-300 rounded-full;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+}
+
+@media print {
+  body.print-member-card * { visibility: hidden !important; }
+  body.print-member-card .member-card-print-area,
+  body.print-member-card .member-card-print-area * { visibility: visible !important; }
+  body.print-member-card .member-card-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 85.6mm !important;
+    margin: 0 !important;
+  }
+  body.print-member-card .member-card-print-area > div {
+    margin: 0 !important;
+  }
+  body.print-member-card .member-card-print {
+    width: 85.6mm !important;
+    height: 53.98mm !important;
+    max-width: none !important;
+    border: 0 !important;
+    border-radius: 3mm !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    page: member-card;
+  }
+  body.print-member-card .member-card-print-area > div:last-child .member-card-print {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  body.print-tithers * { visibility: hidden !important; }
+  body.print-tithers .tither-print-area,
+  body.print-tithers .tither-print-area * { visibility: visible !important; }
+  body.print-tithers .tither-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    page: tithers;
+  }
+}
+
+@page member-card { size: 85.6mm 53.98mm; margin: 0; }
+@page tithers { size: A4 portrait; margin: 12mm; }
+
+.report-table { width:100%; border-collapse:collapse; font-size:0.8rem; }
+.report-table th,.report-table td { padding:.65rem; border-bottom:1px solid #e2e8f0; text-align:left; }
+.report-table thead { background:#f8fafc; }
+@media print {
+ body.print-ebd * { visibility:hidden !important; }
+ body.print-ebd .ebd-print-area,body.print-ebd .ebd-print-area * { visibility:visible !important; }
+ body.print-ebd .ebd-print-area { position:absolute;left:0;top:0;width:100%;background:white; }
+ body.print-ebd .ebd-print-area .overflow-x-auto { overflow:visible !important; }
+ body.print-ebd .report-table { font-size:8px; }
+ body.print-ebd .report-table th,body.print-ebd .report-table td {padding:4px;}
+ body.print-ebd thead {display:table-header-group;}
+ body.print-ebd tr {break-inside:avoid;}
+}

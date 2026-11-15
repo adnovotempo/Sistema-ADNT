@@ -1,0 +1,116 @@
+PROJETO AD NOVO TEMPO — CORREÇÃO FINAL DO PROJETO COMPLETO
+
+O QUE FOI CORRIGIDO
+
+1. A conta adnovotempo019@gmail.com passa a ser reconhecida pelo UUID real do
+   Supabase Auth e promovida, de forma idempotente, a Administrador Geral com
+   escopo global.
+
+2. A conta principal recebe todas as permissões existentes, incluindo:
+
+   - Configurações institucionais;
+   - Pessoas e Famílias;
+   - Departamentos e Grupos;
+   - Louvor;
+   - Pré-cadastros;
+   - Cartões de membro;
+   - Ensino;
+   - Financeiro;
+   - Patrimônio;
+   - Agenda;
+   - Comunicação;
+   - Documentos;
+   - Relatórios.
+
+3. O login da conta principal solicita ao banco uma verificação segura antes
+   de carregar o perfil. O banco não confia no e-mail enviado pelo navegador:
+   confere o UUID autenticado diretamente em auth.users.
+
+4. O botão “Gerenciar acesso” permanece exclusivo do Administrador Geral e
+   aparece no cadastro individual da pessoa.
+
+5. O gerenciamento foi reparado para contas antigas que já existiam no painel
+   ou no Portal do Membro, mas ainda estavam sem pessoa_id em
+   usuarios_sistema. Vínculos conflitantes são bloqueados com segurança.
+
+6. O Portal do Membro permanece organizado em blocos para Comunicados,
+   Contribua, Estudos e Agenda.
+
+7. O zoom no celular permanece bloqueado.
+
+8. O cache do aplicativo foi atualizado para que celulares instalados como PWA
+   recebam a versão nova após a publicação.
+
+ORDEM OBRIGATÓRIA PARA PUBLICAR
+
+1. Abra o terminal na pasta raiz deste projeto.
+
+2. Instale as dependências novamente. A pasta node_modules do RAR original era
+   do Windows e não foi incluída neste pacote:
+
+   npm install
+
+3. Aplique as migrations no projeto Supabase já vinculado:
+
+   npx supabase db push
+
+   As migrations novas desta correção são:
+
+   20260818100000_principal_admin_repair.sql
+   20260818101000_person_admin_access_repair.sql
+
+   Não execute migrations antigas manualmente e não recrie as tabelas.
+
+4. Para garantir o envio de push em cada comunicado, publique novamente a
+   função atualizada:
+
+   npx supabase functions deploy send-card-expiry-notifications --no-verify-jwt
+
+   As chaves VAPID precisam continuar configuradas nos Secrets do Supabase.
+
+5. Execute os testes e o build:
+
+   npm run typecheck
+   npm run lint
+   npm run build
+
+6. Publique a pasta dist no mesmo site do Netlify.
+
+7. No celular e no computador:
+
+   - saia da conta atual;
+   - feche e abra novamente o aplicativo;
+   - entre com adnovotempo019@gmail.com.
+
+   O novo service worker removerá o cache anterior. Se o aplicativo estiver
+   instalado na Tela de Início, abra-o com internet na primeira vez.
+
+COMO CONCEDER ACESSO A OUTRA PESSOA
+
+1. Entre com adnovotempo019@gmail.com.
+2. Acesse Pessoas.
+3. Abra o cadastro individual do membro.
+4. Se ainda não houver conta, envie primeiro o convite em
+   “Acesso ao Portal do Membro”.
+5. Clique em “Gerenciar acesso”.
+6. Marque somente os módulos permitidos.
+7. Para um secretário local sem Financeiro, use
+   “Secretaria local sem Financeiro”.
+8. Clique em “Salvar nível de acesso”.
+
+VERIFICAÇÃO APÓS PUBLICAR
+
+- Configurações não deve mais mostrar “Acesso institucional restrito”.
+- Louvor, Pré-cadastros e Cartões de membro devem aparecer desbloqueados.
+- O cadastro da pessoa deve mostrar “Gerenciar acesso”.
+- O Portal do Membro deve mostrar os quatro blocos principais.
+- Um comunicado publicado deve aparecer no portal e gerar push nos aparelhos
+  que ativaram notificações.
+
+TESTES EXECUTADOS NESTA ENTREGA
+
+- TypeScript: aprovado sem erros.
+- ESLint: aprovado sem erros.
+- Build Vite: aprovado — 1.759 módulos processados.
+- HTML interativo: nenhum botão dentro de link.
+- Starter do Bolt e metadados promocionais: não encontrados.

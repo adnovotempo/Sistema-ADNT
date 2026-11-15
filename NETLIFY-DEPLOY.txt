@@ -1,0 +1,51 @@
+PUBLICAÇÃO NO NETLIFY — AD NOVO TEMPO
+======================================
+
+OPÇÃO 1 — ARRASTAR E SOLTAR (MAIS SIMPLES)
+
+1. Use o arquivo "Sistema-ADNT-Netlify-Pronto.zip" entregue junto com o projeto.
+2. Extraia o ZIP.
+3. No Netlify, abra a área de deploy manual e arraste a PASTA EXTRAÍDA.
+4. O index.html deve ficar na raiz da pasta enviada.
+
+Não envie a pasta completa do código-fonte pelo deploy manual. O index.html da
+raiz do projeto aponta para arquivos TypeScript de desenvolvimento e causa tela
+branca quando é servido diretamente. No deploy manual deve ser enviado somente
+o conteúdo já compilado da pasta dist.
+
+OPÇÃO 2 — PROJETO CONECTADO AO GITHUB/GITLAB
+
+O arquivo netlify.toml já define:
+
+- comando de build: npm run build
+- pasta publicada: dist
+- Node.js 20
+- redirecionamento de todas as rotas do React para index.html
+- cache seguro para index.html, service worker e arquivos versionados
+
+No painel do Netlify, cadastre em:
+
+Site configuration > Environment variables
+
+- VITE_SUPABASE_URL
+- VITE_SUPABASE_ANON_KEY
+- Push: publique get-push-public-key no Supabase. Não é necessária variável VAPID no Netlify.
+
+Depois use "Clear cache and deploy site" para que as variáveis sejam incorporadas
+ao novo build.
+
+SE AINDA APARECER UMA VERSÃO ANTIGA
+
+1. Abra o site em uma janela anônima para confirmar a nova publicação.
+2. No navegador normal, pressione Ctrl+Shift+R.
+3. Se necessário, limpe os dados do site/service worker uma única vez.
+
+O projeto não precisa de servidor Node em produção. O Netlify serve a pasta dist
+e o navegador se conecta ao Supabase pelas variáveis VITE_* incorporadas no build.
+
+CORREÇÃO DE TELA BRANCA DE 24/08/2026
+
+Foi removida a divisão manual dos pacotes JavaScript que criava uma dependência
+circular entre React, React Router e outros fornecedores somente no build de
+produção. O erro observado no site publicado era "createContext" indefinido.
+O Vite agora calcula os pacotes automaticamente e mantém a ordem correta.

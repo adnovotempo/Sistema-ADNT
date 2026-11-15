@@ -1,0 +1,41 @@
+ATUALIZAÇÃO — PESSOAS, CADASTRO PRIVADO, LOUVOR E MISSÕES
+
+1. A lista de Pessoas agora exibe a foto à esquerda do nome. Quando não há
+   foto disponível, são exibidas as iniciais da pessoa.
+
+2. A data de nascimento usa o formato DD/MM/AAAA, limita a digitação a oito
+   números, oferece calendário e valida datas inexistentes ou futuras.
+
+3. O pré-cadastro deixou de aparecer na navegação pública. O link permanente
+   pode ser copiado por usuários com permissão de criar Pessoas no botão
+   "Link de cadastro", no topo da seção Pessoas.
+
+4. As funções Músico, Líder, Maestro e Vocalista foram incluídas na lista já
+   existente de dons e habilidades musicais. Maestro não é incluído
+   automaticamente na equipe do Louvor.
+
+5. O Louvor agora possui:
+   - equipe permanente formada por pessoas já cadastradas;
+   - repertório com links de letra, áudio e clipe;
+   - músicas vinculadas a cada ensaio;
+   - escalas limitadas à equipe do Louvor;
+   - conteúdo exibido somente aos integrantes no Portal do Membro.
+
+   Ser incluído na equipe não concede acesso ao painel administrativo.
+
+6. A página Missões foi adicionada à navegação e à página inicial, com uma
+   apresentação inicial do trabalho no distrito de Tete, Moçambique.
+
+BANCO DE DADOS
+
+Antes de usar a nova equipe e o novo conteúdo do Louvor, aplique somente a
+migration incremental abaixo no projeto Supabase já vinculado:
+
+supabase/migrations/20260824090000_louvor_equipe_portal.sql
+
+Comando no terminal do projeto:
+
+npx supabase db push
+
+Não execute migrations manualmente pelo Editor SQL se elas já estiverem no
+histórico do projeto.

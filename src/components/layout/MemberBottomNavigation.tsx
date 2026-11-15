@@ -1,0 +1,20 @@
+import { HandHeart, House, Radio, WalletCards } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+
+const MEMBER_TABS = [
+  { id: 'home', label: 'Home', icon: House },
+  { id: 'canal', label: 'Canal', icon: Radio },
+  { id: 'contribua', label: 'Contribua', icon: HandHeart },
+  { id: 'cartao', label: 'Cartão', icon: WalletCards },
+] as const;
+
+export function MemberBottomNavigation() {
+  const [params] = useSearchParams();
+  const current = params.get('aba') || 'home';
+  return <nav aria-label="Navegação do membro" className="fixed inset-x-0 bottom-0 z-40 border-t border-surface-200 bg-white/95 px-3 pt-2 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] backdrop-blur-lg md:sticky md:top-0 md:border-b md:border-t-0 md:shadow-none" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
+    <div className="mx-auto grid max-w-xl grid-cols-4 gap-1">{MEMBER_TABS.map(({ id, label, icon: Icon }) => {
+      const active = current === id || (id === 'home' && !MEMBER_TABS.some(tab => tab.id === current));
+      return <Link key={id} to={`/membro?aba=${id}`} aria-current={active ? 'page' : undefined} className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 ${active ? 'bg-primary-50 text-primary-800' : 'text-surface-500 hover:bg-surface-50'}`}><Icon size={22} strokeWidth={active ? 2.5 : 1.7} /><span>{label}</span></Link>;
+    })}</div>
+  </nav>;
+}

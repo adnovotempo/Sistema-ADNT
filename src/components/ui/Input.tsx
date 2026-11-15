@@ -1,0 +1,39 @@
+import {
+  createElement,
+  forwardRef,
+  isValidElement,
+  type ElementType,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
+
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  error?: string;
+  icon?: ReactNode | ElementType;
+  containerClassName?: string;
+}
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { label, error, icon, id, className = '', containerClassName = '', ...props },
+  ref,
+) {
+  const inputId = id ?? props.name;
+  const iconNode = icon && (isValidElement(icon) ? icon : createElement(icon as ElementType, { size: 16 }));
+
+  return <div className={`space-y-1.5 ${containerClassName}`}>
+    {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800">{label}</label>}
+    <div className="relative">
+      {iconNode && <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400">{iconNode}</span>}
+      <input
+        ref={ref}
+        id={inputId}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${inputId}-error` : undefined}
+        className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-surface-900 outline-none transition placeholder:text-surface-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 disabled:bg-surface-100 ${icon ? 'pl-10' : ''} ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300'} ${className}`}
+        {...props}
+      />
+    </div>
+    {error && <p id={`${inputId}-error`} className="text-xs font-medium text-error-700">{error}</p>}
+  </div>;
+});

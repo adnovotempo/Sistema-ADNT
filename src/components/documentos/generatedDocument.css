@@ -1,0 +1,61 @@
+@font-face{font-family:DocumentSerif;src:url('/fonts/cormorant-garamond-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:DocumentSerif;src:url('/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:DocumentScript;src:url('/fonts/great-vibes-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
+.adnt-document,.adnt-document *{box-sizing:border-box}
+.adnt-document{position:relative;flex-shrink:0;margin:0;background:#fff;color:#282721;font-family:Arial,sans-serif;line-height:1.4;overflow:hidden}
+.adnt-document p,.adnt-document h1,.adnt-document h2,.adnt-document h3,.adnt-document blockquote{margin:0}
+.certificate{--doc-accent:#9a7641;--doc-pale:#f5efdf;width:1123px;height:794px;padding:56px 100px 34px;text-align:center;background:#fffefa}
+.certificate-frame{position:absolute;inset:23px;border:2px solid var(--doc-accent);pointer-events:none}
+.certificate-frame:after{content:'';position:absolute;inset:7px;border:1px solid #d7c69f}
+.doc-leaves{position:absolute;left:10px;top:4px;width:210px;height:125px;color:var(--doc-accent)}
+.doc-leaves-bottom{left:auto;top:auto;right:10px;bottom:4px;transform:rotate(180deg)}
+.certificate-header p{font-size:11px;font-weight:700;letter-spacing:3px;color:#695d48}
+.certificate-header span{display:block;font-size:12px;color:#7a7469;margin:4px auto 0;width:100%;max-width:none;text-align:center;overflow-wrap:anywhere}
+.certificate-title{font:400 58px/1.15 DocumentSerif,Georgia,serif;color:var(--doc-accent);margin-top:24px!important}
+.certificate-eyebrow{margin-top:21px!important;font-size:11px;letter-spacing:4px;color:#8b8375}
+.certificate-name{display:flex;align-items:center;justify-content:center;height:115px;line-height:1.15;font-family:DocumentScript,DocumentSerif,Georgia,serif;color:#352a1a;overflow-wrap:anywhere;padding:4px 0 0}
+.certificate-name>span{display:block;min-width:0;width:100%;text-align:center}
+.certificate-copy{margin:22px auto 0;max-width:870px;font:400 22px/1.5 DocumentSerif,Georgia,serif}
+.certificate-copy strong{font-weight:600}.certificate-identity{font:12px/1.5 Arial,sans-serif;margin-top:8px!important;color:#756a59}
+.certificate-copy blockquote{margin:17px 0 0!important;font:italic 22px/1.3 DocumentSerif,Georgia,serif;color:var(--doc-accent)}
+.certificate-copy cite{display:block;margin-top:3px;font:10px Arial,sans-serif;letter-spacing:1px}
+.certificate-location{position:absolute;bottom:195px;left:180px;right:180px;font:13px/1.5 DocumentSerif,Georgia,serif;color:#72634d}
+.doc-signatures{position:absolute;left:144px;right:144px;bottom:66px;display:grid;grid-template-columns:1fr 105px 1fr;gap:30px;align-items:end}
+.doc-signature{position:relative;display:flex;align-items:center;flex-direction:column;padding-top:76px;min-height:128px;}
+.doc-signature>img{position:absolute;bottom:44px;width:204px;height:71.4px;object-fit:contain}
+.doc-sign-line{display:block;width:100%;border-top:1px solid #a08c6c;margin-bottom:9px}
+.doc-signature strong{font:600 17px/1.25 DocumentSerif,Georgia,serif;text-align:center;min-height:22px}
+.doc-signature small{font:10px/1.3 Arial,sans-serif;margin-top:3px;color:#6d665b;min-height:13px;text-align:center}
+.doc-footer-logo{width:90px;height:100px;object-fit:contain;justify-self:center}
+.certificate-reference{position:absolute;bottom:33px;left:130px;right:130px;text-align:center;font-size:9px;color:#837762}
+.certificate-child{background:#fff;--doc-pale:#edf4fa;--doc-accent:#527f9e}
+.certificate-child:before{position:absolute;inset:0;content:'';border:14px solid var(--doc-pale);pointer-events:none}
+.certificate-girl{--doc-pale:#faeef3;--doc-accent:#ad6587}
+.certificate-child .certificate-frame{border-color:#b8a075}
+.certificate-child .certificate-title{font-family:DocumentScript,Georgia,serif;font-size:64px;margin-top:19px!important}
+.certificate-child .certificate-name{height:110px;font-size:82px}
+.certificate-child .certificate-copy{margin-top:8px;font-size:21px}
+.certificate-child .certificate-copy blockquote{margin-top:10px!important;font-size:20px}
+.child-parents-label{font:13px Arial,sans-serif;color:#817368}
+.child-parents{font:600 28px/1.3 DocumentSerif,Georgia,serif;margin:7px 0 12px;overflow-wrap:anywhere;max-height:80px;text-align:center;line-height:1.4}
+.child-parents small{font:italic 17px DocumentSerif,serif}
+.doc-balloons{position:absolute;top:3px;left:3px;width:130px;height:185px;color:var(--doc-accent)}
+.doc-balloons-bottom{top:auto;left:auto;right:1px;bottom:12px;transform:rotate(180deg);width:120px;height:160px}
+.member-sheet{width:794px;height:1123px;padding:35px 44px;color:#2f3437}
+.member-doc-header{display:flex;gap:18px;align-items:center;border-bottom:2px solid #b65330;padding-bottom:18px}
+.member-doc-header>img{height:84px;width:65px;object-fit:contain}
+.member-doc-header>div:nth-child(2){flex:1}.member-doc-header p{font-size:9px;letter-spacing:1.4px;color:#696a67}
+.member-doc-header h1{font:600 35px/1.15 DocumentSerif,Georgia,serif;color:#322b22;margin:4px 0!important}
+.member-doc-header span{font-size:11px;color:#61666a}
+.member-photo{display:flex;align-items:center;justify-content:center;width:78px;height:100px;background:#faf9f5;border:1px solid #dfdcd4;text-align:center}
+.member-photo img{width:100%;height:100%;object-fit:contain}.member-photo span{font-size:10px;line-height:1.4;color:#aaa69f}
+.member-name{padding:14px 0 8px}.member-name small{font-size:8px;letter-spacing:1px;color:#96938c}
+.member-name h2{font:600 30px/1.1 DocumentSerif,Georgia,serif;overflow-wrap:anywhere}
+.member-section-title{font:600 17px/1.4 DocumentSerif,Georgia,serif;color:#8d492e;border-bottom:1px solid #dcd5c9;margin-top:9px!important;padding:3px 0 7px;}
+.member-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:14px}
+.member-field{border-bottom:1px solid #ece9e3;padding:7px 0;min-width:0;min-height:42px}
+.member-field-wide{grid-column:span 2}.member-field>span{display:block;font:8px Arial,sans-serif;letter-spacing:.3px;color:#7b7d7b;margin-bottom:4px}
+.member-field p{font:11px/1.3 Arial,sans-serif;overflow-wrap:anywhere}
+.member-doc-footer{position:absolute;bottom:36px;left:44px;right:44px;font:10px Arial,sans-serif;color:#7d7b74;text-align:center}
+.member-confirmation{margin:45px auto 15px;border-top:1px solid #9e9c96;padding-top:7px;width:340px;color:#555}
+.member-doc-footer small{font-size:8px}

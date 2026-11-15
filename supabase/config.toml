@@ -1,0 +1,27 @@
+project_id = "ad-novo-tempo"
+
+[functions.create-pix-charge]
+verify_jwt = true
+
+[functions.sync-pix-charge]
+verify_jwt = true
+
+[functions.provision-member-access]
+verify_jwt = true
+
+# Aceita o cron por segredo próprio e administradores autenticados com a
+# permissão comunicacao.gerenciar. A função valida os dois fluxos internamente.
+[functions.send-card-expiry-notifications]
+verify_jwt = false
+
+# O Sicredi chama esta URL sem uma sessão Supabase. A função não confia no
+# conteúdo recebido: ela sempre consulta a cobrança novamente no banco via mTLS.
+[functions.pix-webhook]
+verify_jwt = false
+
+[functions.send-birthday-greetings]
+verify_jwt = false
+
+# A função valida o token com auth.getUser() antes de disponibilizar a chave pública.
+[functions.get-push-public-key]
+verify_jwt = false

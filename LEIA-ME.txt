@@ -1,0 +1,60 @@
+ATUALIZAÇÃO AD NOVO TEMPO — ACESSOS ADMINISTRATIVOS E ZOOM MOBILE
+
+OBJETIVO
+
+1. Adicionar o botão "Gerenciar acesso" na tela individual da pessoa.
+2. Mostrar esse botão somente para o Administrador/Secretaria Geral.
+3. Permitir a seleção individual de permissões por módulo.
+4. Criar um perfil de Secretaria da Congregação, limitado à congregação da
+   própria pessoa e às permissões selecionadas.
+5. Impedir zoom por pinça ou gesto no aplicativo móvel.
+
+O pacote contém somente os arquivos alterados. Ele não contém .env, senhas,
+chaves Supabase ou chaves de notificação.
+
+COMO APLICAR
+
+1. Faça uma cópia de segurança da pasta atual do projeto.
+
+2. Extraia este ZIP dentro da pasta raiz do projeto. Permita mesclar e
+   substituir os arquivos indicados, sem apagar os demais arquivos.
+
+3. Abra o terminal na raiz do projeto e execute:
+
+   npx supabase db push
+
+   npm run typecheck
+
+   npm run lint
+
+   npm run build
+
+4. No Netlify, publique a nova pasta dist no mesmo site já existente.
+
+COMO USAR
+
+1. Entre com a conta do Administrador/Secretaria Geral.
+2. Acesse Pessoas e abra o cadastro individual do membro.
+3. Caso a pessoa ainda não possua conta, use primeiro a seção "Acesso ao
+   Portal do Membro" para enviar o convite.
+4. Clique em "Gerenciar acesso".
+5. Marque as permissões desejadas ou use o atalho
+   "Secretaria local sem Financeiro".
+6. Clique em "Salvar nível de acesso".
+
+SEGURANÇA
+
+- O botão só aparece para role secretaria_geral com scope global.
+- O banco repete essa verificação; esconder o botão não é a única proteção.
+- Usuários comuns não podem conceder permissões a si mesmos.
+- A conta do Administrador Geral não pode ser alterada por essa tela.
+- A pessoa configurada recebe escopo apenas da própria congregação.
+- Financeiro continua protegido por permissões independentes.
+- Toda alteração é registrada em audit_logs.
+
+MIGRATION NOVA
+
+20260818080000_admin_member_access.sql
+
+Não execute migrations antigas manualmente. O comando db push aplicará somente
+as migrations ainda pendentes no projeto remoto.

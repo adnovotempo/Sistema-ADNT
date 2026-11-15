@@ -1,0 +1,14 @@
+CORREÇÃO PESSOAS — 02/10/2026
+
+Lista e detalhe de Pessoas buscam pai, mãe e cônjuge em consulta separada,
+com a sessão atual e as mesmas regras RLS. Removida dependência dos joins
+pessoas_pai_id_fkey/pessoas_mae_id_fkey/pessoas_conjuge_id_fkey nesta consulta.
+Nenhuma migration foi modificada ou criada nesta correção.
+
+Deploy: extraia o ZIP Netlify e envie a pasta que contém index.html e assets
+para Deploys do site existente. Abra em janela anônima após Published.
+
+Validação local: TypeScript, ESLint e build aprovados; testes de listagem,
+detalhe, paginação, vínculo ausente e erros aprovados com API simulada.
+Não foi testado com a sessão administrativa real nem publicado remotamente.
+Avisos existentes: caniuse-lite desatualizada e bundle principal >500KB.
