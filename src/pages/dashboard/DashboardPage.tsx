@@ -1,105 +1,80 @@
-import { useEffect, useState } from 'react';
-import { Bell, CalendarDays, Church, Clock3, HeartHandshake, MapPin, Megaphone, Pin, Users } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useState } from 'react';
+import { Bell, CalendarDays, Clock3, MapPin, Megaphone, Pin } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { CardsPanel, FinancePanel, PendingPanel, PeoplePanel, TeachingPanel } from '@/components/dashboard/DashboardPanels';
 import { useAuth } from '@/hooks/useAuth';
 import { useCongregation } from '@/hooks/useCongregation';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useDashboardResource } from '@/hooks/useDashboardResource';
 import { usePermissions } from '@/hooks/usePermissions';
+import { NAV_ITEMS } from '@/lib/navigation';
 import { listAgendaEvents } from '@/services/agenda';
 import { listCommunicationNotices } from '@/services/comunicacao';
-import type { AgendaEvent } from '@/types/agenda';
-import type { CommunicationNotice } from '@/types/comunicacao';
+import { ROLE_LABELS } from '@/types/usuario';
+import { dashboardToday } from '@/utils/dashboard';
 import { formatCongregationLabel } from '@/utils/format';
 
-const eventDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' });
-const eventTime = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const eventDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeZone: 'America/Sao_Paulo' });
+const eventTime = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 
 export function DashboardPage() {
-  const navigate = useNavigate();
   const { session } = useAuth();
   const { usuario } = useCurrentUser();
-  const { congregacaoAtual, congregacaoAtualId } = useCongregation();
+  const { congregacaoAtual, congregacaoAtualId, loading: congregationLoading } = useCongregation();
   const { hasPermission } = usePermissions();
-  const [events, setEvents] = useState<AgendaEvent[]>([]);
-  const [eventsLoading, setEventsLoading] = useState(false);
-  const [notices, setNotices] = useState<CommunicationNotice[]>([]);
-  const [noticesLoading, setNoticesLoading] = useState(false);
+  const [months, setMonths] = useState(6);
+  const [today] = useState(() => dashboardToday());
   const name = usuario?.nome_exibicao || session?.user.name || session?.user.email || 'bem-vindo';
+  const canViewPeople = hasPermission('pessoas.visualizar');
+  const canViewCards = hasPermission('cartoes.visualizar');
+  const canViewPending = hasPermission('pre_cadastros.visualizar');
+  const canViewFinance = hasPermission('financeiro.visualizar');
+  const canViewTeaching = hasPermission('ensino.visualizar');
   const canViewAgenda = hasPermission('agenda.visualizar');
   const canViewCommunication = hasPermission('comunicacao.visualizar');
-  const stats = [
-    { label: 'Pessoas', icon: Users, value: 'Ativo', hint: 'Cadastros disponíveis' },
-    { label: 'Famílias', icon: HeartHandshake, value: 'Ativo', hint: 'Núcleos familiares' },
-    { label: 'Eventos', icon: CalendarDays, value: canViewAgenda ? String(events.length) : '—', hint: canViewAgenda ? 'Próximos 60 dias' : 'Acesso conforme permissão' },
-    { label: 'Avisos', icon: Bell, value: canViewCommunication ? String(notices.length) : '—', hint: canViewCommunication ? 'Publicados agora' : 'Acesso conforme permissão' },
-  ];
-
-  useEffect(() => {
-    if (!canViewAgenda) { setEvents([]); setEventsLoading(false); return; }
-    let active = true;
+  const scopeKey = session && congregacaoAtualId && !congregationLoading ? `${session.user.id}:${congregacaoAtualId}` : null;
+  const quickLinks = NAV_ITEMS.filter((item) => item.enabled && item.requiredPermission && hasPermission(item.requiredPermission));
+  const loadEvents = useCallback(() => {
     const start = new Date();
     const end = new Date(start.getTime() + 60 * 24 * 60 * 60 * 1000);
-    setEventsLoading(true);
-    void listAgendaEvents({ congregacaoId: congregacaoAtualId ?? undefined, dataInicio: start.toISOString(), dataFim: end.toISOString(), status: 'agendado' })
-      .then((items) => { if (active) setEvents(items.slice(0, 4)); })
-      .catch(() => { if (active) setEvents([]); })
-      .finally(() => { if (active) setEventsLoading(false); });
-    return () => { active = false; };
-  }, [canViewAgenda, congregacaoAtualId]);
+    return listAgendaEvents({ congregacaoId: congregacaoAtualId!, dataInicio: start.toISOString(), dataFim: end.toISOString(), status: 'agendado' });
+  }, [congregacaoAtualId]);
+  const loadNotices = useCallback(() => listCommunicationNotices({ congregacaoId: congregacaoAtualId!, situacao: 'ativos' }), [congregacaoAtualId]);
+  const events = useDashboardResource(scopeKey && canViewAgenda ? `${scopeKey}:agenda` : null, loadEvents);
+  const notices = useDashboardResource(scopeKey && canViewCommunication ? `${scopeKey}:notices` : null, loadNotices);
+  const props = { congregation: congregacaoAtualId!, scopeKey: scopeKey!, today, months };
+  const financeFirst = usuario?.role === 'tesouraria_geral' || usuario?.role === 'tesouraria_congregacao';
 
-  useEffect(() => {
-    if (!canViewCommunication) { setNotices([]); setNoticesLoading(false); return; }
-    let active = true;
-    setNoticesLoading(true);
-    void listCommunicationNotices({ congregacaoId: congregacaoAtualId ?? undefined, situacao: 'ativos' })
-      .then((items) => { if (active) setNotices(items.slice(0, 4)); })
-      .catch(() => { if (active) setNotices([]); })
-      .finally(() => { if (active) setNoticesLoading(false); });
-    return () => { active = false; };
-  }, [canViewCommunication, congregacaoAtualId]);
-
-  return (
-    <div className="container-page py-8 sm:py-10">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-surface-500">Painel administrativo</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-surface-950 sm:text-4xl">Olá, {name.split(' ')[0]}</h1>
-          <p className="mt-2 text-sm text-surface-600">Que bom ter você por aqui. Este é o centro de gestão da nossa igreja.</p>
-        </div>
-        <Badge tone="primary">Gestão integrada · Etapa 10</Badge>
+  return <div className="container-page space-y-8 py-6 sm:py-8">
+    <header className="relative overflow-hidden rounded-3xl bg-surface-950 p-6 text-white sm:p-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-80 w-80 rounded-full bg-primary-600/20 blur-3xl" />
+      <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-primary-300">Panorama da igreja</p><h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Olá, {name.split(' ')[0]}</h1><p className="mt-3 max-w-xl text-sm leading-6 text-surface-300">Pessoas, cuidado e gestão. Acompanhe os indicadores e as prioridades das suas áreas.</p><div className="mt-5 flex flex-wrap gap-2"><span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-semibold">{usuario ? ROLE_LABELS[usuario.role] : 'Painel de gestão'}</span><span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-surface-200">{congregationLoading ? 'Carregando congregação…' : congregacaoAtual ? formatCongregationLabel(congregacaoAtual.nome_curto, congregacaoAtual.nome) : 'Selecione uma congregação'}</span></div></div>
+        <div className="shrink-0"><p className="mb-2 text-sm text-surface-300">{new Date(`${today}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' })}</p><label htmlFor="dashboard-period" className="mb-2 block text-sm font-semibold text-surface-200">Período dos gráficos</label><select id="dashboard-period" value={months} onChange={(event) => setMonths(Number(event.target.value))} className="w-full rounded-xl border border-white/20 bg-surface-900 px-4 py-3 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-primary-400"><option value={6}>Últimos 6 meses</option><option value={12}>Últimos 12 meses</option></select></div>
       </div>
+    </header>
 
-      <Card className="mt-8 flex flex-col gap-4 border-primary-100 bg-primary-50/60 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-700">Contexto atual</p>
-          <p className="mt-1 text-sm font-semibold text-surface-900">{congregacaoAtual ? formatCongregationLabel(congregacaoAtual.nome_curto, congregacaoAtual.nome) : 'Nenhuma congregação selecionada'}</p>
-        </div>
-        <p className="text-xs leading-5 text-surface-600">A seleção é uma preferência de navegação. A autorização continua sendo controlada pelo banco de dados.</p>
-      </Card>
+    {!scopeKey ? <Card className="p-6"><p role="status" className="text-sm text-surface-600">{congregationLoading ? 'Carregando o contexto da congregação…' : 'Selecione uma congregação no cabeçalho para acompanhar seus indicadores.'}</p></Card> : <>
+      {canViewPending && <PendingPanel {...props} />}
+      {canViewFinance && financeFirst && <FinancePanel {...props} />}
+      {canViewPeople && <PeoplePanel {...props} />}
+      {canViewCards && <CardsPanel {...props} />}
+      {canViewFinance && !financeFirst && <FinancePanel {...props} />}
+      {canViewTeaching && <TeachingPanel {...props} />}
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ label, icon: Icon, value, hint }) => (
-          <Card key={label} className="p-5">
-            <div className="flex items-start justify-between"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-100 text-surface-600"><Icon size={19} /></div><span className={`text-sm font-extrabold ${value === 'Ativo' ? 'text-primary-700' : 'text-surface-300'}`}>{value}</span></div>
-            <p className="mt-5 text-sm font-bold text-surface-900">{label}</p>
-            <p className="mt-1 text-xs text-surface-500">{hint}</p>
-          </Card>
-        ))}
-      </div>
+      {(canViewAgenda || canViewCommunication) && <div className={`grid gap-5 ${canViewAgenda && canViewCommunication ? 'xl:grid-cols-2' : ''}`}>
+        {canViewAgenda && <Card className="min-w-0 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-100 p-5 sm:px-6"><h2 className="flex items-center gap-2 font-bold text-surface-950"><CalendarDays size={19} className="text-primary-600" />Próximos eventos</h2><Link to="/dashboard/agenda" className="text-sm font-bold text-primary-700 hover:underline">Ver agenda</Link></div>
+          {events.loading ? <p role="status" className="p-6 text-sm text-surface-600">Carregando programação…</p> : events.error ? <div className="p-6"><p role="alert" className="text-sm text-error-700">Não foi possível carregar a agenda.</p><Button onClick={events.retry} variant="outline" className="mt-3">Tentar novamente</Button></div> : !events.data?.length ? <p className="p-6 text-sm text-surface-600">Nenhum evento agendado para os próximos 60 dias.</p> : <><p className="px-6 pt-4 text-sm text-surface-600">{events.data.length} evento(s) nos próximos 60 dias</p><ul className="divide-y divide-surface-100">{events.data.slice(0, 4).map((event) => <li key={event.id}><Link to="/dashboard/agenda" className="flex items-start gap-3 p-5 transition hover:bg-surface-50 sm:px-6"><span className="rounded-xl bg-primary-50 p-2.5 text-primary-700"><CalendarDays size={19} /></span><div className="min-w-0"><h3 className="text-sm font-bold text-surface-950">{event.titulo}</h3><p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-surface-600"><Clock3 size={13} />{eventDate.format(new Date(event.data_inicio))}{event.dia_inteiro ? ' · dia inteiro' : ` · ${eventTime.format(new Date(event.data_inicio))}`}</p><p className="mt-1 flex items-center gap-1.5 text-sm text-surface-600"><MapPin size={13} />{event.local || 'Local não informado'}</p></div></Link></li>)}</ul></>}
+        </Card>}
+        {canViewCommunication && <Card className="min-w-0 overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-100 p-5 sm:px-6"><h2 className="flex items-center gap-2 font-bold text-surface-950"><Bell size={19} className="text-primary-600" />Comunicados</h2><Link to="/dashboard/comunicacao" className="text-sm font-bold text-primary-700 hover:underline">Ver comunicados</Link></div>
+          {notices.loading ? <p role="status" className="p-6 text-sm text-surface-600">Carregando comunicados…</p> : notices.error ? <div className="p-6"><p role="alert" className="text-sm text-error-700">Não foi possível carregar os comunicados.</p><Button onClick={notices.retry} variant="outline" className="mt-3">Tentar novamente</Button></div> : !notices.data?.length ? <p className="p-6 text-sm text-surface-600">Nenhum comunicado ativo nesta congregação.</p> : <><p className="px-6 pt-4 text-sm text-surface-600">{notices.data.length} comunicado(s) ativo(s)</p><ul className="divide-y divide-surface-100">{notices.data.slice(0, 4).map((notice) => <li key={notice.id}><Link to="/dashboard/comunicacao" className="flex items-start gap-3 p-5 transition hover:bg-surface-50 sm:px-6"><span className="rounded-xl bg-primary-50 p-2.5 text-primary-700">{notice.fixado ? <Pin size={19} /> : <Megaphone size={19} />}</span><div className="min-w-0"><h3 className="text-sm font-bold text-surface-950">{notice.titulo}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-surface-600">{notice.mensagem}</p></div></Link></li>)}</ul></>}
+        </Card>}
+      </div>}
+    </>}
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <div><SectionHeading eyebrow="Comunicação" title="Comunicados ativos" />{noticesLoading ? <div className="mt-5 h-52 animate-pulse rounded-2xl bg-surface-100" /> : !canViewCommunication ? <div className="mt-5"><EmptyState title="Comunicação protegida" description="Os avisos aparecem para usuários com permissão de visualização da Comunicação." icon={Megaphone} /></div> : notices.length === 0 ? <div className="mt-5"><EmptyState title="Nenhum comunicado ativo" description="Não há avisos publicados para esta congregação no momento." icon={Megaphone} /></div> : <Card className="mt-5 divide-y divide-surface-100">{notices.map((notice) => <button type="button" key={notice.id} onClick={() => navigate('/dashboard/comunicacao')} className="flex w-full items-start gap-3 p-4 text-left transition hover:bg-surface-50"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700">{notice.fixado ? <Pin size={18} /> : <Megaphone size={18} />}</div><div className="min-w-0"><p className="truncate text-sm font-bold text-surface-950">{notice.titulo}</p><p className="mt-1 line-clamp-2 text-xs leading-5 text-surface-500">{notice.mensagem}</p></div></button>)}</Card>}</div>
-        <div><SectionHeading eyebrow="Programação" title="Próximos eventos" />{eventsLoading ? <div className="mt-5 h-52 animate-pulse rounded-2xl bg-surface-100" /> : !canViewAgenda ? <div className="mt-5"><EmptyState title="Agenda protegida" description="Os próximos eventos aparecem para usuários com permissão de visualização da Agenda." icon={CalendarDays} /></div> : events.length === 0 ? <div className="mt-5"><EmptyState title="Nenhum evento próximo" description="Não há programações agendadas para os próximos 60 dias." icon={CalendarDays} /></div> : <Card className="mt-5 divide-y divide-surface-100">{events.map((event) => <button type="button" key={event.id} onClick={() => navigate('/dashboard/agenda')} className="flex w-full items-start gap-3 p-4 text-left transition hover:bg-surface-50"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><CalendarDays size={18} /></div><div className="min-w-0"><p className="truncate text-sm font-bold text-surface-950">{event.titulo}</p><p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-surface-500"><span className="inline-flex items-center gap-1"><Clock3 size={12} />{eventDate.format(new Date(event.data_inicio))}{event.dia_inteiro ? ' · dia inteiro' : ` · ${eventTime.format(new Date(event.data_inicio))}`}</span><span className="inline-flex items-center gap-1"><MapPin size={12} />{event.local || 'Local não informado'}</span></p></div></button>)}</Card>}</div>
-      </div>
-
-      <Card className="mt-8 flex flex-col gap-4 bg-surface-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-primary-400">Sistema em evolução</p><h2 className="mt-2 text-xl font-bold">Gestão integrada da igreja, da comunicação aos documentos.</h2><p className="mt-2 max-w-xl text-sm leading-6 text-surface-400">Os módulos compartilham a mesma estrutura de congregações e permissões, mantendo comunicados segmentados e arquivos institucionais protegidos.</p></div>
-        <Church className="hidden text-primary-500 sm:block" size={42} />
-      </Card>
-    </div>
-  );
+    <section aria-label="Acesso rápido"><div className="mb-4 flex flex-wrap items-end justify-between gap-3"><h2 className="text-xl font-extrabold text-surface-950">Seu espaço de trabalho</h2><Badge tone="neutral">Áreas disponíveis para você</Badge></div>{quickLinks.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{quickLinks.map(({ path, label, icon: Icon }) => <Link key={path} to={path} className="flex items-center gap-3 rounded-xl border border-surface-200 bg-white p-4 text-sm font-semibold text-surface-800 shadow-sm transition hover:border-primary-300 hover:bg-primary-50"><Icon size={19} className="shrink-0 text-primary-700" />{label}</Link>)}</div> : <Card className="p-6"><p className="text-sm text-surface-600">Nenhuma área habilitada para seu acesso no momento.</p></Card>}</section>
+  </div>;
 }

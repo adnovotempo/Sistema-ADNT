@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test:ebd": "node scripts/test-ebd.mjs",
+    "test:dashboard": "node scripts/test-dashboard.mjs",
     "test:diaconato-members": "node scripts/test-diaconato-members.mjs"
   },
   "dependencies": {

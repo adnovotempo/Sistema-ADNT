@@ -98,7 +98,6 @@ export const NAV_ITEMS: NavItem[] = [
     enabled: true,
     locked: false,
   },
-  { label: 'Visitantes', group: 'igreja', icon: Users, path: '/dashboard/visitantes', requiredPermission: 'visitantes.visualizar', enabled: true, locked: false },
   { label: 'Diaconato', group: 'lideranca', icon: HandHeart, path: '/dashboard/diaconato', requiredPermission: 'diaconato.visualizar', enabled: true, locked: false },
   {
     label: 'Pré-cadastros',
