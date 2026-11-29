@@ -46,6 +46,12 @@ import { MissionsPage } from '@/pages/public/MissionsPage';
 import { PublicRegistrationPage } from '@/pages/public/PublicRegistrationPage';
 import { PublicVisitorRegistrationPage } from '@/pages/public/PublicVisitorRegistrationPage';
 import { PRIVATE_MEMBER_REGISTRATION_PATH } from '@/lib/publicRegistration';
+import { ROUTER_BASENAME } from '@/lib/appPaths';
+import { StandaloneScopeGuard } from '@/routes/StandaloneScopeGuard';
+import { ScrollToTop } from '@/routes/ScrollToTop';
+import { StorageNotice } from '@/components/legal/StorageNotice';
+import { PrivacyPolicyPage } from '@/pages/public/legal/PrivacyPolicyPage';
+import { TermsOfUsePage } from '@/pages/public/legal/TermsOfUsePage';
 
 /* ============================================================
    LAZY LOADING
@@ -284,7 +290,10 @@ function App() {
             <MemberProvider>
               <CongregationProvider>
                 <ToastProvider>
-                  <BrowserRouter>
+                  <BrowserRouter basename={ROUTER_BASENAME}>
+                    <StandaloneScopeGuard />
+                    <ScrollToTop />
+                    <StorageNotice />
                     <Suspense
                       fallback={
                         <LoadingScreen message="Carregando módulo..." />
@@ -329,6 +338,8 @@ function App() {
                             element={<PublicRegistrationPage />}
                           />
                           <Route path="/cadastro/visitantes/:congregacao" element={<PublicVisitorRegistrationPage />} />
+                          <Route path="/privacidade" element={<PrivacyPolicyPage />} />
+                          <Route path="/termos" element={<TermsOfUsePage />} />
                         </Route>
 
                         {/* ======================================

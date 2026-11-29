@@ -19,6 +19,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:ebd
       - run: npm run test:diaconato-members
+      - run: npm run test:dashboard
       - run: npm install --prefix .validation @electric-sql/pglite@0.3.14 --no-audit --no-fund
       - run: node scripts/test-system-db.mjs
       - run: npm run build

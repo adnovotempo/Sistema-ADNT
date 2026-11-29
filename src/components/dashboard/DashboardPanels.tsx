@@ -33,7 +33,7 @@ export function PeoplePanel({ congregation, scopeKey, today, months: monthCount 
   return <section aria-label="Indicadores da secretaria" className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-700">Secretaria</p><h2 className="mt-1 text-xl font-extrabold text-surface-950">Pessoas e vida da igreja</h2></div><Link to="/dashboard/pessoas" className="text-sm font-bold text-primary-700 hover:underline">Gerenciar pessoas</Link></div>
     <ResourceState {...resource} label="os indicadores de pessoas">{summary && <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={Users} tone="green" label="Membros ativos" value={summary.status.ativo} hint="Pessoas com situação ativa hoje" />
         <Metric icon={UserPlus} label="Cadastros neste mês" value={summary.thisMonth} hint="Da data de cadastro até hoje" />
         <Metric icon={UserMinus} tone="slate" label="Inativos e saídas" value={summary.outsideActive} hint={`${summary.status.inativo} inativos · ${summary.status.transferido} transferidos · ${summary.status.falecido} falecidos`} />

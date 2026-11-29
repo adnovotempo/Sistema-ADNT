@@ -14,6 +14,8 @@ import { PESSOA_ESTADO_CIVIL_LABELS } from '@/types/pessoa';
 import { formatCep, formatCpf, formatPhoneBr, formatRg, isValidEmail } from '@/utils/masks';
 import { formatCongregationLabel } from '@/utils/format';
 import { parseBrazilianDate } from '@/utils/date';
+import { ConsentCheckbox } from '@/components/legal/ConsentCheckbox';
+import { LEGAL_ENTITY } from '@/config/legal';
 
 const emptyForm = {
   congregacao_id: '', nome_completo: '', nome_preferencial: '', data_nascimento: '', sexo: '',
@@ -31,6 +33,8 @@ export function PublicRegistrationPage() {
   const [error, setError] = useState('');
   const [birthDateError, setBirthDateError] = useState('');
   const [protocol, setProtocol] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const setField = (field: keyof typeof form, value: string | boolean | string[]) => setForm((current) => ({ ...current, [field]: value }));
 
   useEffect(() => {
@@ -60,11 +64,13 @@ export function PublicRegistrationPage() {
     if (form.data_batismo && baptismDate.error) { setError(baptismDate.error.replace('nascimento', 'batismo')); return; }
     if (form.estado_civil === 'casado' && !form.conjuge_convertido) { setError('Informe se o cônjuge é convertido.'); return; }
     if (form.dons_musicais[0] === 'Instrumento Musical' && !form.instrumento_musical) { setError('Selecione o instrumento musical.'); return; }
+    if (!consent) { setConsentError(true); setError('Para enviar, confirme a autorização de uso dos dados.'); return; }
     setSaving(true); setError('');
     try {
       const id = await sendPublicPreRegistration({ ...form, data_nascimento: birthDate.iso ?? '', data_batismo: baptismDate.iso ?? '' });
       setProtocol(id);
       setForm(emptyForm);
+      setConsent(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível enviar o cadastro. Tente novamente.');
@@ -82,6 +88,7 @@ export function PublicRegistrationPage() {
       <FormCard title="Endereço"><div className="grid gap-4 md:grid-cols-6"><Input label="CEP" value={form.cep} onChange={(event) => setField('cep', formatCep(event.target.value))} placeholder="00000-000" containerClassName="md:col-span-2" /><Input label="Endereço" value={form.endereco} onChange={(event) => setField('endereco', event.target.value)} containerClassName="md:col-span-4" /><Input label="Número" value={form.numero} onChange={(event) => setField('numero', event.target.value)} /><Input label="Complemento" value={form.complemento} onChange={(event) => setField('complemento', event.target.value)} containerClassName="md:col-span-2" /><Input label="Bairro" value={form.bairro} onChange={(event) => setField('bairro', event.target.value)} containerClassName="md:col-span-3" /><Input label="Cidade" value={form.cidade} onChange={(event) => setField('cidade', event.target.value)} containerClassName="md:col-span-4" /><Input label="UF" value={form.estado} maxLength={2} onChange={(event) => setField('estado', event.target.value.toUpperCase())} containerClassName="md:col-span-2" /></div></FormCard>
       <FormCard title="Vida na igreja"><label className="mb-6 flex items-center gap-3 rounded-xl border border-surface-200 bg-surface-50 p-4"><input type="checkbox" checked={form.batizado_aguas} onChange={(event) => setForm((current) => ({ ...current, batizado_aguas: event.target.checked, data_batismo: event.target.checked ? current.data_batismo : '' }))} className="h-4 w-4 accent-primary-600" /><span className="text-sm font-bold text-surface-900">Sou batizado(a) nas águas</span></label>{form.batizado_aguas && <BrazilianDateInput name="pre_data_batismo" label="Data de batismo" value={form.data_batismo} onChange={(value) => setField('data_batismo', value)} containerClassName="mb-6 max-w-sm" autoComplete="off" />}<div className="grid gap-4 md:grid-cols-2"><Select label="Dom ou habilidade principal" value={form.dons_musicais[0] ?? ''} onChange={(event) => setForm((current) => ({ ...current, dons_musicais: event.target.value ? [event.target.value] : [], instrumento_musical: event.target.value === 'Instrumento Musical' ? current.instrumento_musical : '' }))}><option value="">Não informado</option>{GIFTS_AND_SKILLS.map((skill) => <option key={skill}>{skill}</option>)}</Select>{form.dons_musicais[0] === 'Instrumento Musical' && <Select label="Instrumento musical *" value={form.instrumento_musical} onChange={(event) => setField('instrumento_musical', event.target.value)}><option value="">Selecione</option>{MUSICAL_INSTRUMENTS.map((instrument) => <option key={instrument}>{instrument}</option>)}</Select>}<Select label="Cargo eclesiástico" value={form.cargos_eclesiasticos[0] ?? ''} onChange={(event) => setField('cargos_eclesiasticos', event.target.value ? [event.target.value] : [])}><option value="">Nenhum cargo eclesiástico</option>{ECCLESIASTICAL_OFFICES.map((office) => <option key={office}>{office}</option>)}</Select></div><div className="mt-6"><MultiChoice title="Cargos administrativos" options={ADMINISTRATIVE_OFFICES} selected={form.cargos_administrativos} onChange={(items) => setField('cargos_administrativos', items)} /></div></FormCard>
       <FormCard title="Observações"><Textarea label="Conte algo que a secretaria deva saber" value={form.observacoes} onChange={(event) => setField('observacoes', event.target.value)} /></FormCard>
+      <ConsentCheckbox checked={consent} error={consentError} onChange={(value) => { setConsent(value); setConsentError(false); }}>Autorizo a {LEGAL_ENTITY.shortName} a tratar os dados deste formulário, <strong className="text-surface-900">inclusive informações sobre minha vida religiosa</strong> (batismo, cargos e dons), para análise do cadastro e manutenção do rol de membros, conforme a Política de Privacidade. Declaro que as informações são verdadeiras.</ConsentCheckbox>
       {error && <p className="rounded-xl border border-error-200 bg-error-50 p-4 text-sm font-semibold text-error-800">{error}</p>}
       <div className="flex justify-end"><Button type="submit" size="lg" loading={saving}><Send size={18} />Enviar para análise</Button></div>
     </form>

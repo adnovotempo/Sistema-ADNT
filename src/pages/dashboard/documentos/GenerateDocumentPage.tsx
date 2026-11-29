@@ -11,7 +11,7 @@ import { useCongregation } from '@/hooks/useCongregation';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/useToast';
-import { buscarPessoaPorId } from '@/services/pessoas';
+import { atualizarPessoa, buscarPessoaPorId } from '@/services/pessoas';
 import { criarUrlFotoPessoa } from '@/services/pessoaFotos';
 import { createChurchDocument } from '@/services/documentos';
 import { listDocumentPeople } from '@/services/documentGeneration';
@@ -119,13 +119,29 @@ export function GenerateDocumentPage() {
         await createChurchDocument({congregacao_id:congregationId,departamento_id:null,grupo_id:null,titulo:`${GENERATED_DOCUMENT_LABELS[data.kind]} — ${data.name}`,categoria:data.kind==='ficha'?'Ficha de Membro':'Certificado',descricao:`Modelo ADNT v1 · ${data.kind==='apresentacao'?`Criança: ${data.name}; pai: ${data.father || 'não informado'}; mãe: ${data.mother || 'não informada'}`:`Pessoa: ${data.person?.id}`} · Evento: ${data.date}`,numero_documento:data.reference || null,data_documento:data.date,validade_em:null,status:'ativo'},file);
         setSaved(true);showToast('PDF salvo no arquivo privado de Documentos.','success');
       }else downloadGeneratedDocument(file);
+      await registerBaptism();
     }catch(cause){showToast(cause instanceof Error?cause.message:'Não foi possível gerar o documento.','error');}
     finally{setBusy(null);}
   };
 
+  // Depois que o certificado de batismo é gerado, o cadastro da pessoa passa a
+  // constar como batizada na data do certificado. Nada é gravado antes disso.
+  const registerBaptism=async()=>{
+    const person=data.person;
+    if(data.kind!=='batismo' || !person || !data.date) return;
+    if(person.batizado_aguas && person.data_batismo===data.date) return;
+    if(!hasPermission('pessoas.editar')){showToast('Certificado gerado. Peça a quem pode editar Pessoas para registrar o batismo no cadastro.','info');return;}
+    try{
+      const updated=await atualizarPessoa(person.id,{batizado_aguas:true,data_batismo:data.date});
+      setData(current=>current.person?.id===person.id?{...current,person:{...current.person,batizado_aguas:updated.batizado_aguas,data_batismo:updated.data_batismo}}:current);
+      const previous=person.data_batismo && person.data_batismo!==data.date?` (antes: ${isoDateToBrazilian(person.data_batismo)})`:'';
+      showToast(`Cadastro atualizado: ${person.nome_completo} batizado(a) em ${isoDateToBrazilian(data.date)}${previous}.`,'success');
+    }catch{showToast('O certificado foi gerado, mas não foi possível registrar o batismo no cadastro. Atualize a pessoa manualmente.','error');}
+  };
+
   return <div className="container-page min-w-0 px-4 py-8 sm:px-6 lg:px-8">
     <button type="button" onClick={()=>navigate('/dashboard/documentos')} className="mb-5 flex items-center gap-2 text-sm font-semibold text-surface-600"><ArrowLeft size={17}/>Voltar aos documentos</button>
-    <p className="text-xs font-bold uppercase tracking-[.18em] text-primary-700">Secretaria · Emissão de documentos</p><h1 className="mt-2 text-3xl font-extrabold text-surface-950">Um modelo, pronto para cada pessoa.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-surface-600">Escolha o documento, confira as informações e baixe o arquivo para imprimir. Os ajustes desta tela não alteram o cadastro.</p>
+    <p className="text-xs font-bold uppercase tracking-[.18em] text-primary-700">Secretaria · Emissão de documentos</p><h1 className="mt-2 text-3xl font-extrabold text-surface-950">Um modelo, pronto para cada pessoa.</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-surface-600">Escolha o documento, confira as informações e baixe o arquivo para imprimir. Os ajustes desta tela não alteram o cadastro, exceto o certificado de batismo: ao gerá-lo, a pessoa passa a constar como batizada na data informada.</p>
     <div className="mt-7 grid gap-3 md:grid-cols-3" role="group" aria-label="Modelos de documentos">{kinds.map(kind=><button type="button" key={kind.id} disabled={Boolean(busy)} onClick={()=>changeKind(kind.id)} aria-pressed={data.kind===kind.id} className={`rounded-2xl border p-5 text-left transition ${data.kind===kind.id?'border-primary-600 bg-primary-50 ring-1 ring-primary-600':'border-surface-200 bg-white hover:border-primary-300'}`}><kind.icon size={23} className="mb-3 text-primary-700"/><strong className="block text-base text-surface-950">{kind.title}</strong><span className="mt-1 block text-xs leading-5 text-surface-600">{kind.detail}</span></button>)}</div>
     <div className="mt-6 grid min-w-0 items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
       <Card className="min-w-0 p-5"><h2 className="text-lg font-bold">Informações do documento</h2><fieldset disabled={Boolean(busy)} className="mt-5 space-y-4">
@@ -136,6 +152,7 @@ export function GenerateDocumentPage() {
         {data.kind==='apresentacao' && <><Input id="doc-pai" label="Nome do pai" value={data.father} maxLength={160} onChange={event=>update('father',event.target.value)}/><Input id="doc-mae" label="Nome da mãe" value={data.mother} maxLength={160} onChange={event=>update('mother',event.target.value)}/><BrazilianDateInput id="doc-nascimento" label="Nascimento da criança (opcional)" value={birthDate} onChange={setBirthDate} error={birthError}/></>}
         <BrazilianDateInput id="doc-data" label={data.kind==='batismo'?'Data de batismo *':data.kind==='apresentacao'?'Data da apresentação *':'Data da ficha *'} value={eventDate} onChange={setEventDate} error={dateError} autoComplete="off" allowFuture/>
         {data.kind==='batismo' && data.person && !data.person.data_batismo && <p className="text-xs leading-5 text-warning-900">Não há data de batismo no cadastro. Informe a data confirmada para emitir o certificado.</p>}
+        {data.kind==='batismo' && data.person && <p className="rounded-xl bg-primary-50 p-3 text-xs leading-5 text-primary-900">Ao baixar ou salvar o certificado, o cadastro de {data.person.nome_completo} será marcado como batizado(a) nas águas nesta data.</p>}
         <Input id="doc-local" label="Cidade / UF *" value={data.location} maxLength={100} onChange={event=>update('location',event.target.value)}/>
         {data.kind!=='ficha' && <Input id="doc-ministro" label="Ministrante (opcional)" value={data.minister} maxLength={100} onChange={event=>update('minister',event.target.value)}/>}
         <Input id="doc-referencia" label="Número / referência (opcional)" value={data.reference} maxLength={60} onChange={event=>update('reference',event.target.value)}/>

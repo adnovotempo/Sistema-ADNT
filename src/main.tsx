@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { AppErrorBoundary } from '@/components/common/AppErrorBoundary';
 import { EnvironmentConfigurationScreen } from '@/components/common/EnvironmentConfigurationScreen';
 import { hasSupabaseConfiguration } from '@/lib/supabase';
+import { APP_BASE, MEMBER_APP_PATH, assetUrl, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
+import { captureInstallPrompt } from '@/lib/memberApp';
 import App from './App.tsx';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/plus-jakarta-sans';
 import './index.css';
 
 const preventMultiTouchZoom = (event: TouchEvent) => {
@@ -15,6 +19,14 @@ const preventGestureZoom = (event: Event) => event.preventDefault();
 document.addEventListener('touchmove', preventMultiTouchZoom, { passive: false });
 document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
 document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+
+captureInstallPrompt();
+
+// Instalações antigas na tela de início abriam o site inteiro. Em modo
+// aplicativo, somente o Portal do Membro é exibido.
+if (isStandaloneDisplay() && !isAllowedInStandalone(window.location.pathname)) {
+  window.location.replace(assetUrl(MEMBER_APP_PATH));
+}
 
 const rootElement = document.getElementById('root');
 
@@ -36,7 +48,7 @@ root.render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js').then((registration) => registration?.update()).catch(() => {
+    void navigator.serviceWorker.register(assetUrl('/sw.js'), { scope: APP_BASE }).then((registration) => registration?.update()).catch(() => {
       // A instalação offline é opcional; uma falha não deve interromper a aplicação.
     });
   });

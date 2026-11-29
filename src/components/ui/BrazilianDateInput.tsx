@@ -58,7 +58,7 @@ export function BrazilianDateInput({
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : `${inputId}-hint`}
-          className={`h-11 w-full rounded-xl border bg-white px-3.5 pr-12 text-sm text-surface-900 outline-none transition placeholder:text-surface-400 focus:ring-2 ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300 focus:border-primary-500 focus:ring-primary-100'}`}
+          className={`h-11 w-full rounded-xl border bg-white px-3.5 pr-12 text-sm text-surface-900 outline-none transition duration-200 placeholder:text-surface-400 hover:border-surface-400 focus:ring-4 ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300 focus:border-primary-500 focus:ring-primary-100'}`}
         />
         <button
           type="button"

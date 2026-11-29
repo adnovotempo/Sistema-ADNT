@@ -1,0 +1,20 @@
+{
+  "id": "membro",
+  "name": "Portal do Membro · AD Novo Tempo",
+  "short_name": "Portal ADNT",
+  "description": "Portal do Membro da Igreja Evangélica Assembleia de Deus — Novo Tempo",
+  "start_url": "membro",
+  "scope": "membro",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#EC5727",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["lifestyle", "social"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -373,7 +373,7 @@ export function MemberPortalPage() {
       <MemberAgendaSection events={agendaEvents.slice(0, 3)} loading={agendaLoading} />
       <MemberCalendar congregationId={profile?.pessoa.congregacao_id} />
       <MemberPrayerRequest />
-      <div className="mt-7"><PwaInstallCard compact /></div>
+      <div className="mt-7"><PwaInstallCard compact allowInstall /></div>
       </div>
 
       {tab === 'cartao' && <section>
@@ -406,7 +406,7 @@ export function MemberPortalPage() {
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><HandHeart size={20} /></div><div><h2 className="text-lg font-bold text-surface-950">Nova contribuição</h2><p className="text-xs text-surface-500">O valor será enviado à conta Sicredi da igreja.</p></div></div>
             <form className="mt-6 space-y-5" onSubmit={(event) => void handleCreate(event)}>
               <Select name="tipo" label="Tipo de contribuição" value={tipo} onChange={(event) => setTipo(event.target.value as ContributionKind)}><option value="dizimo">Dízimo</option><option value="oferta">Oferta</option><option value="contribuicao">Contribuição</option></Select>
-              <div className="space-y-1.5"><label htmlFor="valor_contribuicao" className="block text-sm font-semibold text-surface-800">Valor</label><input id="valor_contribuicao" name="valor_contribuicao" inputMode="numeric" value={valor} onChange={(event) => { setValor(formatCurrencyInput(event.target.value)); setError(''); }} placeholder="R$ 0,00" className={`h-12 w-full rounded-xl border bg-white px-4 text-lg font-bold text-surface-950 outline-none focus:ring-2 ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300 focus:border-primary-500 focus:ring-primary-100'}`} />{error && <p className="text-xs font-medium text-error-700">{error}</p>}</div>
+              <div className="space-y-1.5"><label htmlFor="valor_contribuicao" className="block text-sm font-semibold text-surface-800">Valor</label><input id="valor_contribuicao" name="valor_contribuicao" inputMode="numeric" value={valor} onChange={(event) => { setValor(formatCurrencyInput(event.target.value)); setError(''); }} placeholder="R$ 0,00" className={`h-12 w-full rounded-xl border bg-white px-4 text-lg font-bold text-surface-950 outline-none transition duration-200 hover:border-surface-400 focus:ring-4 ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300 focus:border-primary-500 focus:ring-primary-100'}`} />{error && <p className="text-xs font-medium text-error-700">{error}</p>}</div>
               <Button type="submit" fullWidth size="lg" loading={creating}><QrCode size={18} />Gerar QR Code Pix</Button>
             </form>
             <div className="mt-5 flex gap-2 rounded-xl bg-surface-50 p-4 text-xs leading-5 text-surface-600"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-success-600" /><p>O sistema só considera a contribuição paga depois da confirmação bancária. Nesse momento, a entrada é lançada automaticamente no Controle Financeiro.</p></div>

@@ -1,9 +1,11 @@
+import { LOGO_URL } from '@/lib/appPaths';
+
 export function EnvironmentConfigurationScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface-50 p-5">
       <section className="w-full max-w-lg rounded-2xl border border-surface-200 bg-white p-6 text-center shadow-card sm:p-8">
         <img
-          src="/Logo_AD_Novo_Tempo_transparente.png"
+          src={LOGO_URL}
           alt="AD Novo Tempo"
           className="mx-auto h-20 w-auto object-contain"
         />

@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BellRing, Download, Share, Smartphone } from 'lucide-react';
+import { BellRing, CheckCircle2, Download, Share, Smartphone, SquarePlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
+import { isStandaloneDisplay } from '@/lib/appPaths';
+import { clearInstallPrompt, getInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from '@/lib/memberApp';
 import { enablePushNotifications, preparePushNotifications, testPushNotifications, supportsPushNotifications, type PushSetup } from '@/services/pwa';
 
-interface InstallPromptEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>; }
+interface PwaInstallCardProps {
+  compact?: boolean;
+  /** Só o Portal do Membro pode ser instalado na tela de início. */
+  allowInstall?: boolean;
+}
 
-export function PwaInstallCard({ compact = false }: { compact?: boolean }) {
+export function PwaInstallCard({ compact = false, allowInstall = false }: PwaInstallCardProps) {
   const { showToast } = useToast();
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -26,23 +32,19 @@ export function PwaInstallCard({ compact = false }: { compact?: boolean }) {
     finally { if (request === preparationRequest.current) setPreparing(false); }
   }, []);
   useEffect(() => { setEnabled(false); void prepare(); return () => { preparationRequest.current += 1; }; }, [prepare, userId]);
-  const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
+  const [prompt, setPrompt] = useState<InstallPromptEvent | null>(() => getInstallPrompt());
   const [enabling, setEnabling] = useState(false);
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-  const isIos = useMemo(() => /iphone|ipad|ipod/i.test(navigator.userAgent), []);
+  const standalone = isStandaloneDisplay();
+  const isIos = useMemo(() => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), []);
 
-  useEffect(() => {
-    const handler = (event: Event) => { event.preventDefault(); setPrompt(event as InstallPromptEvent); };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
+  useEffect(() => subscribeInstallPrompt(setPrompt), []);
 
   const install = async () => {
     if (!prompt) return;
     await prompt.prompt();
     const choice = await prompt.userChoice;
-    if (choice.outcome === 'accepted') showToast('Aplicativo adicionado ao aparelho.', 'success');
-    setPrompt(null);
+    if (choice.outcome === 'accepted') showToast('Portal do Membro adicionado à tela de início.', 'success');
+    clearInstallPrompt();
   };
   const enable = async () => {
     setEnabling(true);
@@ -61,5 +63,31 @@ export function PwaInstallCard({ compact = false }: { compact?: boolean }) {
     finally { setTesting(false); }
   };
 
-  return <Card className={`${compact ? 'p-5' : 'p-5 sm:p-6'} border-primary-200 bg-gradient-to-br from-primary-50 to-white`}><div className="flex items-start gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><Smartphone size={21} /></span><div><h2 className="font-display text-lg font-extrabold text-surface-950">Aplicativo AD Novo Tempo</h2><p className="mt-1 text-sm leading-6 text-surface-600">Instale este sistema na tela inicial para abrir em modo aplicativo no Android ou iPhone.</p></div></div>{standalone ? <p className="mt-5 rounded-xl bg-success-50 p-3 text-sm font-bold text-success-800">Este aparelho já está usando o modo aplicativo.</p> : isIos && !prompt ? <div className="mt-5 flex gap-3 rounded-xl bg-white p-4 text-sm leading-6 text-surface-700"><Share size={18} className="mt-0.5 shrink-0 text-primary-600" /><p>No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</p></div> : prompt ? <Button className="mt-5" onClick={() => void install()}><Download size={17} />Adicionar à tela inicial</Button> : <p className="mt-5 text-xs leading-5 text-surface-500">Abra este endereço em um navegador compatível para exibir a opção de instalação.</p>}<div className="mt-5 border-t border-primary-100 pt-5"><Button variant="outline" onClick={() => void enable()} loading={enabling || preparing} disabled={!setup || !supportsPushNotifications()}><BellRing size={17} />{enabled ? 'Notificações ativadas · ativar novamente' : 'Ativar notificações neste aparelho'}</Button>{preparationError && <div className="mt-3"><p role="alert" className="text-xs leading-5 text-error-700">{preparationError}</p>{supportsPushNotifications() && <Button variant="outline" size="sm" className="mt-2" onClick={() => void prepare()}>Tentar preparar novamente</Button>}</div>}{enabled && <Button variant="outline" className="mt-3" onClick={() => void test()} loading={testing}>Enviar notificação de teste</Button>}<p className="mt-2 text-xs leading-5 text-surface-500">A permissão só é solicitada após o toque. No iPhone, notificações web exigem o aplicativo instalado na Tela de Início.</p></div></Card>;
+  const installArea = !allowInstall ? null
+    : standalone ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-success-50 p-3 text-sm font-bold text-success-800"><CheckCircle2 size={17} />Você está usando o aplicativo do Portal do Membro.</p>
+      : prompt ? <Button className="mt-5" onClick={() => void install()}><Download size={17} />Adicionar à tela de início</Button>
+        : isIos ? <ol className="mt-5 space-y-2 rounded-xl border border-primary-100 bg-white p-4 text-sm leading-6 text-surface-700">
+          <li className="flex gap-3"><Share size={18} className="mt-0.5 shrink-0 text-primary-600" /><span>No Safari, toque em <strong>Compartilhar</strong>.</span></li>
+          <li className="flex gap-3"><SquarePlus size={18} className="mt-0.5 shrink-0 text-primary-600" /><span>Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</span></li>
+        </ol>
+          : <p className="mt-5 text-xs leading-5 text-surface-500">No Android, abra o menu do navegador (⋮) e toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</p>;
+
+  return <Card className={`${compact ? 'p-5' : 'p-5 sm:p-6'} overflow-hidden border-primary-200 bg-gradient-to-br from-primary-50 via-white to-white`}>
+    <div className="flex items-start gap-4">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white shadow-soft"><Smartphone size={21} /></span>
+      <div>
+        <h2 className="font-display text-lg font-extrabold text-surface-950">{allowInstall ? 'Aplicativo do Portal do Membro' : 'Notificações neste aparelho'}</h2>
+        <p className="mt-1 text-sm leading-6 text-surface-600">{allowInstall
+          ? 'Coloque o Portal do Membro na tela de início para abrir como aplicativo, já na sua área.'
+          : 'Receba avisos do sistema neste navegador. A instalação na tela de início é exclusiva do Portal do Membro.'}</p>
+      </div>
+    </div>
+    {installArea}
+    <div className="mt-5 border-t border-primary-100 pt-5">
+      <Button variant="outline" onClick={() => void enable()} loading={enabling || preparing} disabled={!setup || !supportsPushNotifications()}><BellRing size={17} />{enabled ? 'Notificações ativadas · ativar novamente' : 'Ativar notificações neste aparelho'}</Button>
+      {preparationError && <div className="mt-3"><p role="alert" className="text-xs leading-5 text-error-700">{preparationError}</p>{supportsPushNotifications() && <Button variant="outline" size="sm" className="mt-2" onClick={() => void prepare()}>Tentar preparar novamente</Button>}</div>}
+      {enabled && <Button variant="outline" className="mt-3" onClick={() => void test()} loading={testing}>Enviar notificação de teste</Button>}
+      <p className="mt-2 text-xs leading-5 text-surface-500">A permissão só é solicitada após o toque. No iPhone, notificações web exigem o Portal do Membro instalado na Tela de Início.</p>
+    </div>
+  </Card>;
 }

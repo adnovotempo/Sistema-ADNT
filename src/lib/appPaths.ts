@@ -1,0 +1,49 @@
+// Caminhos do aplicativo independentes do endereço de publicação.
+// No Netlify o sistema fica na raiz ("/"); no GitHub Pages (homologação) fica
+// em "/Sistema-ADNT/". O Vite informa o prefixo em import.meta.env.BASE_URL.
+
+export const APP_BASE = import.meta.env.BASE_URL || '/';
+
+/** Prefixo usado pelo React Router (sem barra final; vazio na raiz). */
+export const ROUTER_BASENAME = APP_BASE === '/' ? undefined : APP_BASE.replace(/\/$/, '');
+
+/** Endereço de um arquivo da pasta public, por exemplo assetUrl('/icons/icon-192.png'). */
+export function assetUrl(path: string): string {
+  return `${APP_BASE}${path.replace(/^\/+/, '')}`;
+}
+
+/** Endereço absoluto de uma rota do sistema, para links copiados e QR codes. */
+export function absoluteAppUrl(path: string): string {
+  return new URL(assetUrl(path), window.location.origin).toString();
+}
+
+export const LOGO_URL = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
+
+/** Área instalável como aplicativo: somente o Portal do Membro. */
+export const MEMBER_APP_PATH = '/membro';
+
+/** Caminho da rota atual sem o prefixo de publicação. */
+export function stripBase(pathname: string): string {
+  if (ROUTER_BASENAME && pathname.startsWith(ROUTER_BASENAME)) return pathname.slice(ROUTER_BASENAME.length) || '/';
+  return pathname;
+}
+
+export function isMemberAppPath(pathname: string): boolean {
+  const path = stripBase(pathname);
+  return path === MEMBER_APP_PATH || path.startsWith(`${MEMBER_APP_PATH}/`);
+}
+
+/** Verdadeiro quando o sistema foi aberto pelo ícone da tela de início. */
+export function isStandaloneDisplay(): boolean {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: fullscreen)').matches
+    || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+}
+
+/** Páginas legais continuam acessíveis de dentro do aplicativo. */
+export const LEGAL_PATHS = ['/privacidade', '/termos'] as const;
+
+export function isAllowedInStandalone(pathname: string): boolean {
+  const path = stripBase(pathname);
+  return isMemberAppPath(pathname) || (LEGAL_PATHS as readonly string[]).includes(path);
+}

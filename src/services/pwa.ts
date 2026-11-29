@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { APP_BASE, assetUrl } from '@/lib/appPaths';
 
 function urlBase64ToUint8Array(value: string): Uint8Array {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -32,7 +33,7 @@ export async function preparePushNotifications(): Promise<PushSetup> {
     key = urlBase64ToUint8Array(config.publicKey);
     if (key.length !== 65 || key[0] !== 4) throw new Error();
   } catch { throw new Error('A configuração pública das notificações é inválida. Avise a administração.'); }
-  await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.register(assetUrl('/sw.js'), { scope: APP_BASE });
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const registration = await Promise.race([
     navigator.serviceWorker.ready,

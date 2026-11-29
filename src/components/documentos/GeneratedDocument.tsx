@@ -1,10 +1,11 @@
+import { LOGO_URL, assetUrl } from '@/lib/appPaths';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GeneratedDocumentData } from '@/types/documentGeneration';
 import { PESSOA_ESTADO_CIVIL_LABELS, PESSOA_STATUS_LABELS } from '@/types/pessoa';
 import { isoDateToBrazilian } from '@/utils/date';
 import './generatedDocument.css';
 
-const logo = '/Logo_AD_Novo_Tempo_transparente.png';
+const logo = LOGO_URL;
 function longDate(iso: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${iso}T12:00:00`)) : 'Data a informar';
 }
@@ -43,7 +44,7 @@ function SignatureImage({src,alt}:{src:string;alt:string}) {
   return <img src={rendered} alt={alt} data-signature-ready={rendered!==src} />;
 }
 function Signatures({ data }: { data: GeneratedDocumentData }) {
-  return <div className="doc-signatures"><div className="doc-signature">{data.signatures && <SignatureImage src="/assinatura-secretario-guilherme-certificados.png" alt="Assinatura do Secretário-Geral" />}<span className="doc-sign-line" /><strong>Guilherme Santos Silva</strong><small>Secretário-Geral</small></div><img src={logo} className="doc-footer-logo" alt="AD Novo Tempo" /><div className="doc-signature">{data.signatures && <SignatureImage src="/assinatura-pastor-claudomiro.png" alt="Assinatura do Pastor Presidente" />}<span className="doc-sign-line" /><strong>Claudomiro Santos Silva</strong><small>Pastor Presidente</small></div></div>;
+  return <div className="doc-signatures"><div className="doc-signature">{data.signatures && <SignatureImage src={assetUrl("/assinatura-secretario-guilherme-certificados.png")} alt="Assinatura do Secretário-Geral" />}<span className="doc-sign-line" /><strong>Guilherme Santos Silva</strong><small>Secretário-Geral</small></div><img src={logo} className="doc-footer-logo" alt="AD Novo Tempo" /><div className="doc-signature">{data.signatures && <SignatureImage src={assetUrl("/assinatura-pastor-claudomiro.png")} alt="Assinatura do Pastor Presidente" />}<span className="doc-sign-line" /><strong>Claudomiro Santos Silva</strong><small>Pastor Presidente</small></div></div>;
 }
 function Field({ label, children, wide = false }: { label: string; children?: ReactNode; wide?: boolean }) {
   return <div className={`member-field ${wide ? 'member-field-wide' : ''}`}><span>{label}</span><p>{children || 'Não informado'}</p></div>;

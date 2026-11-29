@@ -1,10 +1,11 @@
+import { assetUrl } from '@/lib/appPaths';
 import type { MemberCard } from '@/types/membership';
 import { formatCongregationLabel } from '@/utils/format';
 
 const date = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
-const LOGO_PATH = '/Logo_AD_Novo_Tempo_transparente.png';
-const PASTOR_SIGNATURE_PATH = '/assinatura-pastor-claudomiro.png';
-const SECRETARY_SIGNATURE_PATH = '/assinatura-secretario-guilherme.png';
+const LOGO_PATH = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
+const PASTOR_SIGNATURE_PATH = assetUrl('/assinatura-pastor-claudomiro.png');
+const SECRETARY_SIGNATURE_PATH = assetUrl('/assinatura-secretario-guilherme.png');
 const cardCode = (number: number) => `ADNT-${String(number).padStart(6, '0')}`;
 const valueOrDash = (value: string | null | undefined) => value?.trim() || '—';
 const formatDate = (value: string | null | undefined) => value ? date.format(new Date(`${value}T00:00:00Z`)) : '—';

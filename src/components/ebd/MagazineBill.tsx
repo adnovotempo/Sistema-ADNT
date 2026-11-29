@@ -1,3 +1,4 @@
+import { LOGO_URL } from '@/lib/appPaths';
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Button } from "@/components/ui/Button";
@@ -146,7 +147,7 @@ export function MagazineBill({
             }}
           >
             <img
-              src="/Logo_AD_Novo_Tempo_transparente.png"
+              src={LOGO_URL}
               alt="AD Novo Tempo"
               style={{ width: 90, height: 90, objectFit: "contain" }}
             />

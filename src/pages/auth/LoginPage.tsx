@@ -1,3 +1,5 @@
+import { LOGO_URL } from '@/lib/appPaths';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -56,9 +58,10 @@ export function LoginPage() {
   return (
     <main className="grid min-h-screen bg-white lg:grid-cols-[0.9fr_1.1fr]">
       <section className="relative hidden overflow-hidden bg-surface-950 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-32 top-0 h-96 w-96 rounded-full bg-primary-600/20 blur-3xl" />
+        <div className="absolute -right-32 top-0 h-96 w-96 animate-float rounded-full bg-primary-600/20 blur-3xl" />
+        <div className="absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-accent-500/10 blur-3xl" />
         <Link to="/" className="relative flex items-center gap-3">
-          <img src="/Logo_AD_Novo_Tempo_transparente.png" alt="AD Novo Tempo" className="h-12 w-auto object-contain brightness-0 invert" />
+          <img src={LOGO_URL} alt="AD Novo Tempo" className="h-12 w-auto object-contain brightness-0 invert" />
           <div>
             <p className="font-display font-extrabold">AD Novo Tempo</p>
             <p className="text-xs text-surface-400">Assembleia de Deus</p>
@@ -79,7 +82,7 @@ export function LoginPage() {
         <p className="relative text-xs text-surface-500">Acesso restrito a usuários autorizados.</p>
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-8">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md animate-fade-in-up">
           <Link
             to="/"
             className="mb-12 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700"
@@ -88,7 +91,7 @@ export function LoginPage() {
             Voltar ao site
           </Link>
           <div className="mb-9 lg:hidden">
-            <img src="/Logo_AD_Novo_Tempo_transparente.png" alt="AD Novo Tempo" className="h-12 w-auto object-contain" />
+            <img src={LOGO_URL} alt="AD Novo Tempo" className="h-12 w-auto object-contain" />
             <p className="mt-4 font-display text-xl font-extrabold text-surface-950">Acesso administrativo</p>
           </div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Bem-vindo de volta</p>
@@ -127,6 +130,8 @@ export function LoginPage() {
           <p className="mt-8 text-center text-xs leading-5 text-surface-500">
             O acesso é criado e autorizado pela administração da igreja.
           </p>
+          <p className="mt-3 text-center text-[11px] leading-5 text-surface-400">Ao acessar, você se compromete a tratar os dados da igreja com sigilo, conforme a LGPD.</p>
+          <LegalLinks className="mt-4 justify-center text-xs text-surface-500" />
         </div>
       </section>
     </main>

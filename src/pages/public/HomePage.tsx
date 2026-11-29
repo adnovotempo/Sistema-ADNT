@@ -1,3 +1,4 @@
+import { LOGO_URL } from '@/lib/appPaths';
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -78,7 +79,7 @@ export function HomePage() {
             ) : (
               <div className="relative flex aspect-[4/5] max-h-[550px] flex-col items-center justify-center rounded-2xl bg-surface-950 p-12 text-center">
                 <img
-                  src="/Logo_AD_Novo_Tempo_transparente.png"
+                  src={LOGO_URL}
                   alt="AD Novo Tempo"
                   className="h-52 w-auto max-w-full object-contain brightness-0 invert"
                 />

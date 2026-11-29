@@ -1,3 +1,4 @@
+import { LOGO_URL } from '@/lib/appPaths';
 import { ReportExport } from '@/components/ui/ReportExport';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -162,7 +163,7 @@ export function EbdReportsPage() {
         <section id="ebd-report" className="ebd-print-area space-y-6">
           <header className="flex items-center gap-4 border-b border-surface-200 pb-5">
             <img
-              src="/Logo_AD_Novo_Tempo_transparente.png"
+              src={LOGO_URL}
               alt="AD Novo Tempo"
               className="h-16 w-auto object-contain"
             />

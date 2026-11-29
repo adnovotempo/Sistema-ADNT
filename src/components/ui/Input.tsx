@@ -30,7 +30,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         id={inputId}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${inputId}-error` : undefined}
-        className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-surface-900 outline-none transition placeholder:text-surface-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100 disabled:bg-surface-100 ${icon ? 'pl-10' : ''} ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300'} ${className}`}
+        className={`h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-surface-900 shadow-[0_1px_2px_rgb(0_0_0/0.03)] outline-none transition duration-200 placeholder:text-surface-400 hover:border-surface-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100 disabled:bg-surface-100 ${icon ? 'pl-10' : ''} ${error ? 'border-error-400 focus:border-error-500 focus:ring-error-100' : 'border-surface-300'} ${className}`}
         {...props}
       />
     </div>

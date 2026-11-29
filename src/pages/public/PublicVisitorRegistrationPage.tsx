@@ -6,12 +6,16 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { registerVisit } from '@/services/memberIntake';
 import { churchDate } from '@/utils/diaconato';
+import { ConsentCheckbox } from '@/components/legal/ConsentCheckbox';
+import { LEGAL_ENTITY } from '@/config/legal';
 
 export function PublicVisitorRegistrationPage() {
   const { congregacao } = useParams();
   const [saving, setSaving] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const validLink = !!congregacao && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(congregacao);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -23,6 +27,11 @@ export function PublicVisitorRegistrationPage() {
     const address = String(data.get('endereco')).trim();
     if (name.length < 2 || !/^\d{10,13}$/.test(phone) || address.length < 5) {
       setError('Confira o nome, o telefone com DDD e o endereço.');
+      return;
+    }
+    if (!consent) {
+      setConsentError(true);
+      setError('Para enviar, confirme a autorização de uso dos dados.');
       return;
     }
     setError('');
@@ -51,6 +60,7 @@ export function PublicVisitorRegistrationPage() {
           <Textarea label="Endereço" name="endereco" autoComplete="street-address" required minLength={5} maxLength={300} />
           <Input label="Data e horário do culto em que nos visitou" name="visita" type="datetime-local" required defaultValue={`${churchDate(new Date().toISOString())}T${new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}`} />
           <Input label="Idade (opcional, para encaminhar ao grupo da sua faixa etária)" name="idade" type="number" min={0} max={120} />
+          <ConsentCheckbox checked={consent} error={consentError} onChange={(value) => { setConsent(value); setConsentError(false); }}>Autorizo a {LEGAL_ENTITY.shortName} a usar estes dados para entrar em contato, acolher e encaminhar a visita à congregação e ao grupo da faixa etária. Se o cadastro for de criança ou adolescente, declaro ser o responsável legal.</ConsentCheckbox>
           {error && <p role="alert" className="text-sm text-error-700">{error}</p>}
           <Button type="submit" loading={saving}>Enviar cadastro</Button>
         </form>}

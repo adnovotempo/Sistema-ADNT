@@ -1,3 +1,4 @@
+import { LOGO_URL } from '@/lib/appPaths';
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
@@ -56,7 +57,7 @@ export function Preloader({ onComplete }: PreloaderProps) {
             }}
           >
             <img
-              src="/Logo_AD_Novo_Tempo_transparente.png"
+              src={LOGO_URL}
               alt="AD Novo Tempo"
               className="w-20 sm:w-24 md:w-28 h-auto object-contain"
             />

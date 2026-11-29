@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+/* Fontes Inter e Plus Jakarta Sans são servidas pelo próprio site (main.tsx),
+   sem enviar o endereço IP dos visitantes a serviços de terceiros. */
 
 @tailwind base;
 @tailwind components;
@@ -10,26 +11,86 @@
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
     touch-action: pan-x pan-y;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-surface-50 text-surface-900 font-sans antialiased;
     line-height: 1.5;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
     line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    @apply bg-primary-100 text-primary-900;
   }
 
   :focus-visible {
     @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-white;
+  }
+
+  /* Tabelas do sistema: cabeçalho discreto e linha destacada ao passar o mouse. */
+  table tbody tr {
+    transition: background-color 0.15s ease;
   }
 }
 
 @layer components {
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Bloco de carregamento com brilho deslizante. */
+  .skeleton {
+    @apply rounded-lg bg-surface-200/70;
+    background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  .text-gradient-brand {
+    @apply bg-gradient-to-r from-primary-600 via-primary-500 to-accent-400 bg-clip-text text-transparent;
+  }
+
+  .surface-glass {
+    @apply border border-white/60 bg-white/75 backdrop-blur-xl;
+  }
+
+  /* Texto corrido das páginas legais. */
+  .legal-prose h2 { @apply mt-10 scroll-mt-28 font-display text-xl font-extrabold text-surface-950; }
+  .legal-prose h3 { @apply mt-6 font-display text-base font-bold text-surface-900; }
+  .legal-prose p { @apply mt-3 text-sm leading-7 text-surface-700; }
+  .legal-prose ul { @apply mt-3 list-disc space-y-1.5 pl-5 text-sm leading-7 text-surface-700; }
+  .legal-prose li::marker { @apply text-primary-500; }
+  .legal-prose strong { @apply font-semibold text-surface-900; }
+  .legal-prose a { @apply font-semibold text-primary-700 underline decoration-primary-200 underline-offset-2 hover:decoration-primary-500; }
+}
+
+/* Entrada escalonada de cartões e listas: adicione .stagger ao contêiner. */
+.stagger > * { animation: slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(6) { animation-delay: 200ms; }
+.stagger > *:nth-child(n+7) { animation-delay: 240ms; }
+
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Acessibilidade: quem pede menos movimento no aparelho não vê animações. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -115,4 +176,149 @@
  body.print-ebd .report-table th,body.print-ebd .report-table td {padding:4px;}
  body.print-ebd thead {display:table-header-group;}
  body.print-ebd tr {break-inside:avoid;}
+}
+
+/* ------------------------------------------------------------------
+   Fundo com textura de ruído (grão fino) e luzes suaves.
+   O grão é um SVG (feTurbulence) desenhado pelo navegador na resolução
+   real da tela: fica nítido em celulares, notebooks e monitores 4K.
+------------------------------------------------------------------- */
+.bg-noise {
+  background-color: #f4f5f7;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.1 0 0 0 0 0.13 0 0 0 2.4 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 70% 55% at 12% 0%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 70%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgb(236 87 39 / 0.06) 0%, rgb(236 87 39 / 0) 70%),
+    radial-gradient(ellipse 50% 45% at 78% 22%, rgb(23 26 32 / 0.11) 0%, rgb(23 26 32 / 0) 70%),
+    radial-gradient(ellipse 45% 40% at 30% 85%, rgb(23 26 32 / 0.06) 0%, rgb(23 26 32 / 0) 70%),
+    linear-gradient(160deg, #fafbfc 0%, #eef0f3 55%, #e9ebef 100%);
+  background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
+}
+
+/* Celulares (iOS/Android) ignoram fundo fixo; mantém o grão rolando junto. */
+@media (hover: none) {
+  .bg-noise { background-attachment: scroll; }
+}
+
+@media print {
+  .bg-noise { background: #fff !important; }
+}
+
+/* ------------------------------------------------------------------
+   Controles de formulário: padrão moderno e animado para TODOS os
+   campos nativos (checkbox, radio, arquivo, data/hora, número, faixa).
+   Fica em @layer base: classes Tailwind aplicadas no elemento continuam
+   valendo (ex.: h-4 w-4).
+------------------------------------------------------------------- */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    cursor: pointer;
+    vertical-align: middle;
+    border: 1.5px solid theme('colors.surface.300');
+    background-color: #fff;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 0% 0%;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-size 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.12s ease;
+  }
+  input[type='checkbox'] { border-radius: 0.375rem; }
+  input[type='radio'] { border-radius: 9999px; }
+
+  input[type='checkbox']:hover:not(:disabled),
+  input[type='radio']:hover:not(:disabled) {
+    border-color: theme('colors.primary.400');
+    box-shadow: 0 0 0 4px theme('colors.primary.50');
+  }
+  input[type='checkbox']:active:not(:disabled),
+  input[type='radio']:active:not(:disabled) { transform: scale(0.88); }
+
+  input[type='checkbox']:checked {
+    border-color: theme('colors.primary.600');
+    background-color: theme('colors.primary.600');
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+    background-size: 78% 78%;
+  }
+  input[type='checkbox']:indeterminate {
+    border-color: theme('colors.primary.600');
+    background-color: theme('colors.primary.600');
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+    background-size: 78% 78%;
+  }
+  input[type='radio']:checked {
+    border-color: theme('colors.primary.600');
+    background-color: #fff;
+    box-shadow: inset 0 0 0 4px theme('colors.primary.600');
+  }
+  input[type='checkbox']:focus-visible,
+  input[type='radio']:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px theme('colors.primary.100');
+    border-color: theme('colors.primary.500');
+  }
+  input[type='checkbox']:disabled,
+  input[type='radio']:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    background-color: theme('colors.surface.100');
+  }
+  input[type='checkbox']:checked:disabled { background-color: theme('colors.primary.300'); border-color: theme('colors.primary.300'); }
+  input[type='checkbox'][aria-invalid='true'] { border-color: theme('colors.error.400'); }
+
+  /* Campo de arquivo visível: botão no padrão do sistema. */
+  input[type='file']:not(.sr-only):not(.hidden) {
+    @apply rounded-xl border border-dashed border-surface-300 bg-white p-2 text-sm text-surface-600 transition hover:border-primary-300;
+  }
+  input[type='file']::file-selector-button {
+    @apply mr-3 cursor-pointer rounded-lg border-0 bg-primary-50 px-3.5 py-2 text-sm font-semibold text-primary-700 transition hover:bg-primary-100;
+  }
+
+  /* Data e hora: ícone do calendário discreto e clicável. */
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  input[type='month']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    border-radius: 0.375rem;
+    padding: 0.2rem;
+    opacity: 0.55;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator:hover,
+  input[type='time']::-webkit-calendar-picker-indicator:hover,
+  input[type='datetime-local']::-webkit-calendar-picker-indicator:hover,
+  input[type='month']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: theme('colors.primary.50');
+  }
+
+  /* Números sem as setinhas que desalinham o campo. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; }
+
+  input[type='range'] { accent-color: theme('colors.primary.600'); cursor: pointer; }
+
+  input::placeholder,
+  textarea::placeholder { transition: opacity 0.2s ease; }
+  input:focus::placeholder,
+  textarea:focus::placeholder { opacity: 0.55; }
+
+  /* Fundo do preenchimento automático no tom do sistema. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: theme('colors.surface.900');
+    -webkit-box-shadow: 0 0 0 1000px theme('colors.primary.50') inset;
+    transition: background-color 9999s ease-out 0s;
+  }
 }

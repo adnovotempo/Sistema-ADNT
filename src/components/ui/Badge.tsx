@@ -1,4 +1,4 @@
 import type { ReactNode } from 'react';
 interface BadgeProps { tone?: 'primary' | 'secondary' | 'neutral' | 'success' | 'warning' | 'error'; children: ReactNode; }
-const tones: Record<NonNullable<BadgeProps['tone']>, string> = { primary: 'bg-primary-50 text-primary-700', secondary: 'bg-secondary-50 text-secondary-700', neutral: 'bg-surface-100 text-surface-700', success: 'bg-success-50 text-success-700', warning: 'bg-warning-50 text-warning-700', error: 'bg-error-50 text-error-700' };
-export function Badge({ tone = 'neutral', children }: BadgeProps) { return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone]}`}>{children}</span>; }
+const tones: Record<NonNullable<BadgeProps['tone']>, string> = { primary: 'bg-primary-50 text-primary-700 ring-primary-600/15', secondary: 'bg-secondary-50 text-secondary-700 ring-secondary-600/15', neutral: 'bg-surface-100 text-surface-700 ring-surface-500/15', success: 'bg-success-50 text-success-700 ring-success-600/20', warning: 'bg-warning-50 text-warning-700 ring-warning-600/20', error: 'bg-error-50 text-error-700 ring-error-600/15' };
+export function Badge({ tone = 'neutral', children }: BadgeProps) { return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}>{children}</span>; }
