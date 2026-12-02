@@ -28,7 +28,7 @@ export function MemberLayout() {
   };
 
   return (
-    <div className="bg-noise min-h-screen pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="min-h-screen bg-surface-50 pb-[calc(88px+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-40 border-b border-surface-200/80 bg-white/85 backdrop-blur-xl" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="container-page flex min-h-[68px] items-center justify-between gap-4 py-2.5">
           <Link to="/membro" className="group flex items-center gap-3">

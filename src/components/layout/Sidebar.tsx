@@ -97,7 +97,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav aria-label="Menu do sistema" className="scrollbar-thin relative min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-1">
+        <nav aria-label="Menu do sistema" className="scrollbar-none relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-1">
           <SectionTitle>Menu principal</SectionTitle>
           <div className="space-y-0.5">
             {mainItems.map((item) => (

@@ -12,7 +12,7 @@ export function AdminLayout() {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
-  return <div className="bg-noise flex min-h-screen">
+  return <div className="flex min-h-screen bg-surface-50">
     <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
     <div className="flex min-w-0 flex-1 flex-col">
       <Header onMenuClick={() => setSidebarOpen(true)} />

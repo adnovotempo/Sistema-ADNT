@@ -102,8 +102,8 @@ export default {
       },
       boxShadow: {
         soft: '0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.06)',
-        card: '0 1px 3px 0 rgb(0 0 0 / 0.05), 0 4px 12px -2px rgb(0 0 0 / 0.06)',
-        elevated: '0 4px 16px -2px rgb(0 0 0 / 0.08), 0 8px 32px -4px rgb(0 0 0 / 0.08)',
+        card: '0 0 0 1px rgb(16 24 40 / 0.03), 0 1px 2px 0 rgb(16 24 40 / 0.05), 0 6px 18px -6px rgb(16 24 40 / 0.12)',
+        elevated: '0 0 0 1px rgb(16 24 40 / 0.04), 0 4px 10px -2px rgb(16 24 40 / 0.08), 0 16px 36px -10px rgb(16 24 40 / 0.20)',
         glow: '0 8px 24px -6px rgb(236 87 39 / 0.45)',
         'inner-line': 'inset 0 1px 0 0 rgb(255 255 255 / 0.08)',
       },
