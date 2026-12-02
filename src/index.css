@@ -89,6 +89,18 @@
 ::-webkit-scrollbar-thumb:active { background-color: theme('colors.primary.500'); }
 ::-webkit-scrollbar-corner { background: transparent; }
 
+/* Halo que se expande ao entrar em um campo de texto. */
+@keyframes field-focus {
+  from { outline: 2px solid rgb(236 87 39 / 0.45); outline-offset: 0; }
+  to { outline: 2px solid rgb(236 87 39 / 0); outline-offset: 7px; }
+}
+input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']):focus,
+textarea:focus { animation: field-focus 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* O aviso de carregamento só aparece se a tela realmente demorar. */
+.route-fallback { animation: fade-late 0.25s ease-out 0.25s backwards; }
+@keyframes fade-late { from { opacity: 0; } to { opacity: 1; } }
+
 /* Entrada escalonada de cartões e listas: adicione .stagger ao contêiner. */
 .stagger > * { animation: slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .stagger > *:nth-child(2) { animation-delay: 40ms; }
@@ -101,14 +113,18 @@
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 @keyframes slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Acessibilidade: quem pede menos movimento no aparelho não vê animações. */
+/* "Reduzir movimento" ativo no aparelho: sem deslocamentos nem repetições, mas
+   com esmaecimentos e mudanças de cor suaves, para a troca não ficar brusca. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke !important;
   }
+  .stagger > *, .animate-fade-in-up, .animate-scale-in, .animate-slide-up, .animate-slide-in-right {
+    animation-name: fade-late !important;
+  }
+  .animate-float, .animate-ping, .skeleton { animation: none !important; }
+  input:focus, textarea:focus { animation: none !important; }
 }
 
 @layer utilities {
@@ -116,9 +132,6 @@
   .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
 
-  .scrollbar-thin {
-    scrollbar-width: thin;
-  }
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;

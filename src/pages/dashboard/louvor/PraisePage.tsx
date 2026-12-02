@@ -1,3 +1,5 @@
+import { PageTransition } from '@/components/common/PageTransition';
+import { ActivePill } from '@/components/ui/ActivePill';
 import { RehearsalAttendance } from '@/components/diaconato/RehearsalAttendance';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarPlus, ChevronDown, ExternalLink, FileText, Guitar, Headphones, ListMusic, Loader2, Music2, Plus, Trash2, UserPlus, UserRoundCheck, Users } from 'lucide-react';
@@ -173,6 +175,7 @@ export function PraisePage() {
       <Tab active={tab === 'ensaios'} onClick={() => setTab('ensaios')} icon={<CalendarPlus size={17} />}>Ensaios</Tab>
       <Tab active={tab === 'equipe'} onClick={() => setTab('equipe')} icon={<UserRoundCheck size={17} />}>Equipe</Tab>
     </nav>
+    <PageTransition transitionKey={tab}>
     {loading ? <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary-600" /></div> : tab === 'repertorio' ? (
       <RepertoireSection songs={songs} formOpen={songFormOpen} form={songForm} setForm={setSongForm} saving={saving} canManage={canManage} expandedSong={expandedSong} setExpandedSong={setExpandedSong} onSubmit={submitSong} onCancel={() => setSongFormOpen(false)} onArchive={async (id) => { await archivePraiseSong(id); await load(); }} />
     ) : tab === 'ensaios' ? (
@@ -181,6 +184,7 @@ export function PraisePage() {
       <TeamSection team={team} availablePeople={availablePeople} personId={teamPersonId} setPersonId={setTeamPersonId} role={teamRole} setRole={setTeamRole} instrument={teamInstrument} setInstrument={setTeamInstrument} saving={saving} canManage={canManage} onAdd={addTeamMember} onRemove={async (id) => { await removePraiseTeamMember(id); setTeam(await listPraiseTeam(congregacaoAtualId ?? undefined)); }} />
     )}
     {tab === 'ensaios' && selectedRehearsal && <RehearsalAttendance module="louvor" rehearsalId={selectedRehearsal.id} canEdit={canManage} revision={scale} />}
+    </PageTransition>
   </div>;
 }
 
@@ -231,7 +235,7 @@ function TeamSection({ team, availablePeople, personId, setPersonId, role, setRo
 }
 
 function Tab({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: ReactNode; children: string }) {
-  return <button type="button" onClick={onClick} aria-pressed={active} className={`flex min-w-0 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-1 sm:px-4 py-2.5 text-xs sm:text-sm font-bold transition ${active ? 'bg-white text-primary-700 shadow-sm' : 'text-surface-500 hover:text-surface-900'}`}>{icon}{children}</button>;
+  return <button type="button" onClick={onClick} aria-pressed={active} className={`relative isolate flex min-w-0 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-lg px-1 sm:px-4 py-2.5 text-xs sm:text-sm font-bold transition ${active ? 'text-primary-700' : 'text-surface-500 hover:text-surface-900'}`}>{active && <ActivePill id="louvor-aba" className="rounded-lg bg-white shadow-card" />}{icon}{children}</button>;
 }
 function SongText({ title, value, mono }: { title: string; value: string; mono?: boolean }) {
   return <div><h3 className="text-sm font-extrabold text-surface-900">{title}</h3><pre className={`mt-3 max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-surface-50 p-4 text-sm leading-6 text-surface-700 ${mono ? 'font-mono' : 'font-sans'}`}>{value}</pre></div>;

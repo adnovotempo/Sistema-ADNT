@@ -11,8 +11,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 ) {
   const textareaId = id ?? name;
   return (
-    <div className="space-y-1.5">
-      {label && <label htmlFor={textareaId} className="block text-sm font-semibold text-surface-800">{label}</label>}
+    <div className="group/field space-y-1.5">
+      {label && <label htmlFor={textareaId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
       <textarea
         ref={ref}
         id={textareaId}

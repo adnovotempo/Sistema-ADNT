@@ -1,3 +1,5 @@
+import { PageTransition } from '@/components/common/PageTransition';
+import { ActivePill } from '@/components/ui/ActivePill';
 import { RehearsalAttendance } from '@/components/diaconato/RehearsalAttendance';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -313,10 +315,12 @@ export function CoralPage() {
         <Tab active={tab === 'ensaios'} onClick={() => setTab('ensaios')} icon={<CalendarPlus size={17} />}>Ensaios e cultos</Tab>
       </div>
 
+      <PageTransition transitionKey={tab}>
       {tab === 'equipe' && <TeamSection members={members} availablePeople={availablePeople} form={memberForm} setForm={setMemberForm} canManage={canManage} saving={saving} onSubmit={handleAddMember} onRemove={async (id) => { await removeCoralMember(id); await load(); showToast('Integrante removido do Coral.', 'success'); }} />}
       {tab === 'hinos' && congregacaoAtualId && <CoralHymnsSection key={congregacaoAtualId} hymns={hymns} congregation={congregacaoAtualId} canManage={canManage} onSaved={load} />}
       {tab === 'ensaios' && selectedRehearsal && <RehearsalAttendance module="coral" rehearsalId={selectedRehearsal.id} canEdit={canManage} revision={scale} />}
       {tab === 'ensaios' && <RehearsalsSection hymns={hymns} upcoming={upcoming} selected={selectedRehearsal} rehearsalHymns={rehearsalHymns} scale={scale} members={members} availableHymns={availableHymns} formOpen={rehearsalFormOpen} setFormOpen={setRehearsalFormOpen} form={rehearsalForm} setForm={setRehearsalForm} selectedHymnId={selectedHymnId} setSelectedHymnId={setSelectedHymnId} scalePersonId={scalePersonId} setScalePersonId={setScalePersonId} scaleRole={scaleRole} setScaleRole={setScaleRole} scaleInstrument={scaleInstrument} setScaleInstrument={setScaleInstrument} canManage={canManage} saving={saving} onSubmit={handleAddRehearsal} onOpen={openRehearsal} onAddHymn={handleAddRehearsalHymn} onAddScale={handleAddScale} onNotify={handleNotify} onRemoveHymn={async (id) => { if (!selectedRehearsal) return; await removeCoralRehearsalHymn(id); setRehearsalHymns(await listCoralRehearsalHymns(selectedRehearsal.id)); }} onRemoveScale={async (id) => { if (!selectedRehearsal) return; await removeCoralScaleEntry(id); setScale(await listCoralScale(selectedRehearsal.id)); }} />}
+      </PageTransition>
         </>
       )}
     </div>
@@ -346,5 +350,5 @@ function RehearsalsSection(props: RehearsalsSectionProps) {
 
 
 function Tab({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: ReactNode; children: ReactNode }) {
-  return <button type="button" aria-pressed={active} onClick={onClick} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-3 text-xs font-bold sm:flex-row sm:gap-2 sm:text-sm ${active ? 'bg-white text-primary-700 shadow-sm' : 'text-surface-500 hover:text-surface-900'}`}>{icon}{children}</button>;
+  return <button type="button" aria-pressed={active} onClick={onClick} className={`relative isolate flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-2 py-3 text-xs font-bold transition-colors duration-200 sm:flex-row sm:gap-2 sm:text-sm ${active ? 'text-primary-700' : 'text-surface-500 hover:text-surface-900'}`}>{active && <ActivePill id="coral-aba" className="rounded-lg bg-white shadow-card" />}{icon}{children}</button>;
 }

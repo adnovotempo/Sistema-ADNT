@@ -1,10 +1,17 @@
 import { supabase } from '@/lib/supabase';
 import type { MemberCard, PreRegistration, UserNotification } from '@/types/membership';
 
-export async function sendPublicPreRegistration(data: Record<string, unknown>): Promise<string> {
+export async function sendPublicPreRegistration(data: Record<string, unknown>, photo: string | null = null): Promise<{ id: string; photoSaved: boolean }> {
+  if (photo) {
+    const { data: id, error } = await supabase.rpc('enviar_pre_cadastro_membro_com_foto', { p_dados: data, p_foto: photo });
+    if (!error) return { id: id as string, photoSaved: true };
+    // PGRST202: a migração da foto ainda não foi aplicada. O cadastro segue sem
+    // ela e o formulário avisa a pessoa.
+    if (error.code !== 'PGRST202') throw error;
+  }
   const { data: id, error } = await supabase.rpc('enviar_pre_cadastro_membro', { p_dados: data });
   if (error) throw error;
-  return id as string;
+  return { id: id as string, photoSaved: !photo };
 }
 
 export async function listPreRegistrations(congregacaoId?: string, status = 'pendente'): Promise<PreRegistration[]> {

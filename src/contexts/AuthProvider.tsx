@@ -19,6 +19,16 @@ function mapSession(session: { user: { id: string; email?: string; user_metadata
   };
 }
 
+// Ao voltar para a aba do navegador, o Supabase reemite a mesma sessão. Manter o
+// objeto atual evita refazer a verificação de acesso e bloquear a tela. Logout,
+// expiração e troca de conta continuam alterando a sessão imediatamente.
+function keepSameUser(current: AuthSession | null, next: AuthSession | null): AuthSession | null {
+  if (!current || !next) return next;
+  const same = current.user.id === next.user.id && current.user.email === next.user.email
+    && current.user.name === next.user.name && current.user.avatarUrl === next.user.avatarUrl;
+  return same ? current : next;
+}
+
 function translateAuthError(message: string): string {
   const normalized = message.toLowerCase();
   if (normalized.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
@@ -37,13 +47,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void supabase.auth.getSession().then(({ data }) => {
       if (!mounted) return;
-      setSession(mapSession(data.session));
+      setSession((current) => keepSameUser(current, mapSession(data.session)));
       setStatus(data.session ? 'authenticated' : 'unauthenticated');
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      setSession(mapSession(nextSession));
+      setSession((current) => keepSameUser(current, mapSession(nextSession)));
       setStatus(nextSession ? 'authenticated' : 'unauthenticated');
     });
 

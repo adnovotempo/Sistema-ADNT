@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { PageTransition } from '@/components/common/PageTransition';
@@ -16,7 +17,7 @@ export function AdminLayout() {
     <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
     <div className="flex min-w-0 flex-1 flex-col">
       <Header onMenuClick={() => setSidebarOpen(true)} />
-      <main className="flex-1"><PageTransition key={pathname}><Outlet /></PageTransition></main>
+      <main className="flex-1"><Suspense fallback={<div className="route-fallback"><LoadingScreen message="Carregando módulo..." /></div>}><PageTransition transitionKey={pathname}><Outlet /></PageTransition></Suspense></main>
     </div>
   </div>;
 }

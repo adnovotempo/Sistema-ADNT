@@ -49,7 +49,7 @@ export function MemberLayout() {
         </div>
       </header>
       <MemberBottomNavigation />
-      <main><PageTransition key={`${location.pathname}${location.search}`}><Outlet /></PageTransition></main>
+      <main><PageTransition transitionKey={`${location.pathname}${location.search}`}><Outlet /></PageTransition></main>
       <footer className="mt-12 border-t border-surface-200 bg-white">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-surface-500 md:flex-row md:items-center md:justify-between">
           <span className="flex items-center gap-2"><HeartHandshake size={15} className="text-primary-600" />Informação, comunhão e contribuição em um só lugar.</span>

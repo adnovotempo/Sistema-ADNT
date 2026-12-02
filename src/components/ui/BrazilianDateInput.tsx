@@ -43,8 +43,8 @@ export function BrazilianDateInput({
   const parsed = parseBrazilianDate(value, {allowFuture});
 
   return (
-    <div className={`space-y-1.5 ${containerClassName}`}>
-      {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800">{label}</label>}
+    <div className={`group/field space-y-1.5 ${containerClassName}`}>
+      {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
       <div className="relative">
         <input
           id={inputId}

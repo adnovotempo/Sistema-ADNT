@@ -1,3 +1,5 @@
+import { PageTransition } from '@/components/common/PageTransition';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { LOGO_URL } from '@/lib/appPaths';
 import {
   useCallback,
@@ -358,32 +360,24 @@ export function DiaconatoPage() {
           </Card>
         ))}
       </div>
-      <nav className="flex flex-wrap gap-2" aria-label="Áreas do diaconato">
-        <Button
-          variant={tab === "equipe" ? "primary" : "outline"}
-          aria-pressed={tab === "equipe"}
-          disabled={busy}
-          onClick={() => {
-            if (discard()) {
-              setTab("equipe");
-              setEventId("");
-            }
-          }}
-        >
-          <Users size={17} />
-          Obreiros e diáconos
-        </Button>
-        <Button
-          variant={tab === "escalas" ? "primary" : "outline"}
-          aria-pressed={tab === "escalas"}
-          disabled={busy}
-          onClick={() => setTab("escalas")}
-        >
-          <ClipboardList size={17} />
-          Escala mensal e eventos
-        </Button>
-        <Button variant={tab === "funcoes" ? "primary" : "outline"} disabled={busy} onClick={() => { if (discard()) { setTab("funcoes"); setEventId(""); } }}>Cadastro de funções</Button>
-      </nav>
+      <SegmentedTabs
+        label="Áreas do diaconato"
+        value={tab}
+        disabled={busy}
+        onChange={(id) => {
+          if (id === "escalas") setTab(id);
+          else if (discard()) {
+            setTab(id);
+            setEventId("");
+          }
+        }}
+        items={[
+          { id: "equipe", label: "Obreiros e diáconos", icon: <Users size={17} /> },
+          { id: "escalas", label: "Escala mensal e eventos", icon: <ClipboardList size={17} /> },
+          { id: "funcoes", label: "Cadastro de funções" },
+        ]}
+      />
+      <PageTransition transitionKey={tab} className="space-y-6">
       {loading ? (
         <p role="status">Carregando diaconato...</p>
       ) : error ? (
@@ -840,6 +834,7 @@ export function DiaconatoPage() {
           )}
         </>
       )}
+      </PageTransition>
     </div>
   );
 }

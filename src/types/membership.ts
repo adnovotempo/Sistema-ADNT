@@ -132,6 +132,8 @@ export interface PreRegistration {
   cargos_eclesiasticos: string[];
   cargos_administrativos: string[];
   observacoes: string | null;
+  /** Ausente enquanto a migração da foto não for aplicada; apagada após a avaliação. */
+  foto_base64?: string | null;
   status: 'pendente' | 'aprovado' | 'rejeitado';
   pessoa_id: string | null;
   motivo_rejeicao: string | null;

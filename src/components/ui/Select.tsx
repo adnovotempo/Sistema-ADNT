@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Children,
   forwardRef,
@@ -23,6 +24,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   children: ReactNode;
   containerClassName?: string;
   uiSize?: 'sm' | 'md';
+  /** Versão para fundos escuros. */
+  tone?: 'light' | 'dark';
 }
 
 interface SelectOption {
@@ -80,6 +83,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     className = '',
     containerClassName = '',
     uiSize = 'md',
+    tone = 'light',
     children,
     value,
     defaultValue,
@@ -90,6 +94,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   forwardedRef,
 ) {
   const generatedId = useId();
+  const reduceMotion = useReducedMotion();
   const selectId = id ?? name ?? `select-${generatedId.replace(/:/g, '')}`;
   const triggerId = `${selectId}-trigger`;
   const menuId = `${selectId}-menu`;
@@ -233,15 +238,22 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     }
   };
 
-  const menu = open && menuPosition && typeof document !== 'undefined'
+  const openAbove = menuPosition?.bottom !== undefined;
+  const hidden = { opacity: 0, scale: reduceMotion ? 1 : 0.96, y: reduceMotion ? 0 : openAbove ? 8 : -8 };
+  const menu = typeof document !== 'undefined'
     ? createPortal(
-        <div
+        <AnimatePresence>{open && menuPosition && <motion.div
+          key="menu"
+          initial={hidden}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ ...hidden, pointerEvents: 'none', transition: { duration: 0.14, ease: 'easeIn' } }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           ref={menuRef}
           id={menuId}
           role="listbox"
           aria-labelledby={triggerId}
-          className="fixed z-[100] animate-scale-in overflow-hidden rounded-xl border border-surface-200 bg-white p-1.5 shadow-[0_18px_45px_rgba(15,23,42,0.18)]"
-          style={menuPosition}
+          className="fixed z-[120] overflow-hidden rounded-xl border border-surface-200 bg-white p-1.5 shadow-[0_18px_45px_rgba(15,23,42,0.18)]"
+          style={{ ...menuPosition, transformOrigin: openAbove ? 'bottom' : 'top' }}
           onKeyDown={handleKeyboard}
         >
           {options.length >= 7 && (
@@ -304,7 +316,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
               })
             )}
           </div>
-        </div>,
+        </motion.div>}</AnimatePresence>,
         document.body,
       )
     : null;
@@ -349,14 +361,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
             if (open) setSearch('');
           }}
           onKeyDown={handleKeyboard}
-          className={`${uiSize === 'sm' ? 'h-9 rounded-lg px-3 text-xs' : 'h-11 rounded-xl px-3.5 text-sm'} flex w-full items-center justify-between gap-3 border bg-gradient-to-b from-white to-surface-50/70 text-left font-medium text-surface-900 shadow-sm outline-none transition duration-200 hover:border-surface-400 hover:bg-white focus-visible:border-primary-500 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary-100 disabled:cursor-not-allowed disabled:bg-surface-100 disabled:text-surface-500 ${error ? 'border-error-400 focus-visible:border-error-500 focus-visible:ring-error-100' : open ? 'border-primary-400 bg-white ring-4 ring-primary-100' : 'border-surface-300'}`}
+          className={`${uiSize === 'sm' ? 'h-9 rounded-lg px-3 text-xs' : 'h-11 rounded-xl px-3.5 text-sm'} flex w-full items-center justify-between gap-3 border text-left font-medium outline-none transition duration-200 focus-visible:ring-4 focus-visible:ring-offset-0 enabled:active:scale-[0.985] disabled:cursor-not-allowed ${tone === 'dark' ? `bg-white/[0.08] text-white hover:border-white/40 hover:bg-white/[0.12] focus-visible:border-primary-400 focus-visible:ring-primary-400/30 ${open ? 'border-primary-400 ring-4 ring-primary-400/30' : 'border-white/20'}` : 'bg-white text-surface-900 shadow-sm hover:border-surface-400 focus-visible:border-primary-500 focus-visible:ring-primary-100 disabled:bg-surface-100 disabled:text-surface-500'} ${tone === 'dark' ? '' : error ? 'border-error-400 focus-visible:border-error-500 focus-visible:ring-error-100' : open ? 'border-primary-400 bg-white ring-4 ring-primary-100' : 'border-surface-300'}`}
         >
           <span className={`min-w-0 truncate ${currentValue === '' ? 'text-surface-500' : ''}`}>
             {selectedOption?.label ?? 'Selecione uma opção'}
           </span>
           <ChevronDown
             size={uiSize === 'sm' ? 15 : 17}
-            className={`shrink-0 text-surface-500 transition-transform duration-200 ${open ? 'rotate-180 text-primary-600' : ''}`}
+            className={`shrink-0 transition-transform duration-300 ease-spring ${tone === 'dark' ? 'text-white/70' : open ? 'text-primary-600' : 'text-surface-500'} ${open ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </button>

@@ -103,7 +103,7 @@ export function PublicLayout() {
         )}
       </header>
       <main className="flex-1">
-        <PageTransition key={location.pathname}><Outlet /></PageTransition>
+        <PageTransition transitionKey={location.pathname}><Outlet /></PageTransition>
       </main>
       <footer className="border-t border-surface-200 bg-surface-950 text-white">
         <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-3">

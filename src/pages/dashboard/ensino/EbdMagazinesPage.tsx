@@ -1,3 +1,5 @@
+import { PageTransition } from '@/components/common/PageTransition';
+import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import {
   useCallback,
   useEffect,
@@ -412,33 +414,25 @@ export function EbdMagazinesPage() {
               </Card>
             ))}
           </div>
-          <nav
-            aria-label="Controle de revistas"
-            className="flex flex-wrap gap-2"
-          >
-            {[
-              ["pedidos", "Pedidos"],
-              ["estoque", "Revistas e estoque"],
-              ["cobrancas", "Cobranças"],
-              ["alunos", "Alunos e gráficos"],
-              ["pix", "Dados Pix"],
-            ].map(([id, label]) => (
-              <Button
-                key={id}
-                variant={tab === id ? "primary" : "outline"}
-                aria-pressed={tab === id}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </Button>
-            ))}
-          </nav>
+          <SegmentedTabs
+            label="Controle de revistas"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: "pedidos", label: "Pedidos" },
+              { id: "estoque", label: "Revistas e estoque" },
+              { id: "cobrancas", label: "Cobranças" },
+              { id: "alunos", label: "Alunos e gráficos" },
+              { id: "pix", label: "Dados Pix" },
+            ]}
+          />
           {period.encerrado && (
             <p className="rounded-xl bg-surface-100 p-4 text-sm">
               Trimestre encerrado. Os registros permanecem disponíveis para
               consulta e exportação.
             </p>
           )}
+          <PageTransition transitionKey={tab} className="space-y-6">
           {tab === "pedidos" && (
             <>
               {editable && (
@@ -1198,6 +1192,7 @@ export function EbdMagazinesPage() {
               </p>
             </Card>
           )}
+          </PageTransition>
           {can && (
             <div className="flex justify-end">
               <Button

@@ -1,3 +1,4 @@
+import { PageTransition } from '@/components/common/PageTransition';
 import { DigitalMemberCard } from '@/components/member/DigitalMemberCard';
 import { MemberPersonalData } from '@/components/member/MemberPersonalData';
 import { criarUrlFotoPessoa } from '@/services/pessoaFotos';
@@ -390,10 +391,12 @@ export function MemberPortalPage() {
       <div hidden={tab !== 'canal'}>
         <h1 className="text-2xl font-extrabold">Canal</h1><p className="mt-2 text-sm text-surface-500">A palavra, os avisos e a vida da sua igreja.</p>
         <div aria-label="Conteúdos do Canal" className="mt-5 flex flex-wrap gap-2">{[{ id: 'avisos', label: 'Avisos' }, { id: 'estudos', label: 'Estudos' }, ...(praise ? [{ id: 'louvor', label: 'Louvor' }] : []), ...(coral ? [{ id: 'coral', label: 'Coral' }] : [])].map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} onClick={() => setChannel(item.id)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${channel === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600'}`}>{item.label}</button>)}</div>
+        <PageTransition transitionKey={channel}>
         {channel === 'avisos' && <MemberNoticesSection notices={notices} loading={noticesLoading} />}
         {channel === 'estudos' && <MemberStudiesSection studies={studies} loading={studiesLoading} />}
         {channel === 'louvor' && praise && <MemberPraiseSection data={praise} loading={praiseLoading} />}
         {channel === 'coral' && coral && <MemberCoralSection data={coral} loading={coralLoading} />}
+        </PageTransition>
       </div>
 
       <section id="contribua" hidden={tab !== 'contribua'}>

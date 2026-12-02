@@ -1,3 +1,4 @@
+import { SuggestInput } from '@/components/ui/SuggestInput';
 import { useEffect, useState } from 'react';
 import { Archive, ArrowLeft, Save } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -103,7 +104,7 @@ export function PatrimonyFormPage() {
       {isGlobal ? <Select label="Congregação *" name="congregacao_id" value={form.congregacao_id} onChange={(event) => setForm((current) => ({ ...current, congregacao_id: event.target.value, responsavel_pessoa_id: '' }))}><option value="">Selecione</option>{congregacoes.map((item) => <option key={item.id} value={item.id}>{formatCongregationLabel(item.nome_curto, item.nome)}</option>)}</Select> : <Input label="Congregação" value={congregacoes.find((item) => item.id === form.congregacao_id)?.nome_curto || 'Congregação do usuário'} disabled />}
       <Input label="Código patrimonial" value={form.codigo} onChange={(event) => setForm((current) => ({ ...current, codigo: event.target.value.toUpperCase() }))} placeholder="Deixe vazio para gerar automaticamente" />
       <Input label="Nome do bem *" value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} placeholder="Ex.: Caixa de som ativa" />
-      <div><Input label="Categoria *" list="patrimonio_categorias" value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value }))} placeholder="Ex.: Som, Móveis, Informática" /><datalist id="patrimonio_categorias">{categories.map((category) => <option key={category} value={category} />)}</datalist></div>
+      <div><SuggestInput label="Categoria *" value={form.categoria} options={categories} onChange={(categoria) => setForm((current) => ({ ...current, categoria }))} placeholder="Ex.: Som, Móveis, Informática" /></div>
       <Input label="Marca" value={form.marca} onChange={(event) => setForm((current) => ({ ...current, marca: event.target.value }))} />
       <Input label="Modelo" value={form.modelo} onChange={(event) => setForm((current) => ({ ...current, modelo: event.target.value }))} />
       <Input label="Número de série" value={form.numero_serie} onChange={(event) => setForm((current) => ({ ...current, numero_serie: event.target.value }))} />

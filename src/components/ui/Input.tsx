@@ -21,10 +21,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const inputId = id ?? props.name;
   const iconNode = icon && (isValidElement(icon) ? icon : createElement(icon as ElementType, { size: 16 }));
 
-  return <div className={`space-y-1.5 ${containerClassName}`}>
-    {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800">{label}</label>}
+  return <div className={`group/field space-y-1.5 ${containerClassName}`}>
+    {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
     <div className="relative">
-      {iconNode && <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400">{iconNode}</span>}
+      {iconNode && <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400 transition duration-200 group-focus-within/field:scale-110 group-focus-within/field:text-primary-600">{iconNode}</span>}
       <input
         ref={ref}
         id={inputId}
