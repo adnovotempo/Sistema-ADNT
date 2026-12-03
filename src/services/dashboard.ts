@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Pessoa } from '@/types/pessoa';
 import type { MemberCard } from '@/types/membership';
 
-export type DashboardPerson = Pick<Pessoa, 'id' | 'nome_completo' | 'data_nascimento' | 'data_cadastro' | 'status'>;
+export type DashboardPerson = Pick<Pessoa, 'id' | 'nome_completo' | 'nome_preferencial' | 'whatsapp' | 'telefone' | 'data_nascimento' | 'data_cadastro' | 'status'>;
 export type DashboardCard = Pick<MemberCard, 'id' | 'pessoa_id' | 'numero' | 'valido_ate' | 'status' | 'created_at'>;
 export interface DashboardFinanceEntry { id: string; tipo: 'entrada' | 'saida'; valor: number; data_lancamento: string }
 export interface DashboardClass { id: string; nome: string; matriculas: { count: number }[] }
@@ -13,7 +13,7 @@ export async function loadDashboardPeople(congregation: string): Promise<Dashboa
   const rows: DashboardPerson[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase.from('pessoas')
-      .select('id,nome_completo,data_nascimento,data_cadastro,status')
+      .select('id,nome_completo,nome_preferencial,whatsapp,telefone,data_nascimento,data_cadastro,status')
       .eq('congregacao_id', congregation).order('id').range(offset, offset + 499);
     if (error) throw error;
     rows.push(...(data ?? []) as DashboardPerson[]);

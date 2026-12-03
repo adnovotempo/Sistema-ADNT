@@ -1,12 +1,13 @@
 import { useCallback, type ReactNode } from 'react';
-import { ArrowUpRight, Cake, CheckCircle2, ClipboardList, CreditCard, GraduationCap, UserMinus, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Cake, CheckCircle2, ClipboardList, CreditCard, GraduationCap, MessageCircle, UserMinus, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useDashboardResource } from '@/hooks/useDashboardResource';
 import { loadDashboardCards, loadDashboardClasses, loadDashboardFinance, loadDashboardPending, loadDashboardPeople } from '@/services/dashboard';
-import { dashboardMonths, summarizeCards, summarizeFinance, summarizePeople } from '@/utils/dashboard';
+import { birthdayWhatsApp } from '@/utils/birthday';
+import { dashboardMonths, isBirthdayToday, summarizeCards, summarizeFinance, summarizePeople } from '@/utils/dashboard';
 import { FinanceChart, RegistrationChart, StatusDonut } from './DashboardCharts';
 
 interface PanelProps { congregation: string; scopeKey: string; today: string; months: number }
@@ -50,7 +51,7 @@ export function PeoplePanel({ congregation, scopeKey, today, months: monthCount 
   const resource = useDashboardResource(`${scopeKey}:people`, load);
   const months = dashboardMonths(today, monthCount);
   const summary = resource.data ? summarizePeople(resource.data, today, months) : null;
-  const birthdays = summary ? [...summary.birthdaysToday, ...summary.birthdays.filter((person) => person.data_nascimento!.slice(8) > today.slice(8)), ...summary.birthdays.filter((person) => person.data_nascimento!.slice(8) < today.slice(8))] : [];
+  const birthdays = summary ? [...summary.birthdaysToday, ...summary.birthdays.filter((person) => !isBirthdayToday(person.data_nascimento!, today) && person.data_nascimento!.slice(8) > today.slice(8)), ...summary.birthdays.filter((person) => person.data_nascimento!.slice(8) < today.slice(8))] : [];
   return <section aria-label="Indicadores da secretaria" className="space-y-5">
     <SectionHeader eyebrow="Secretaria" title="Pessoas e vida da igreja" to="/dashboard/pessoas" action="Gerenciar pessoas" />
     <ResourceState {...resource} label="os indicadores de pessoas">{summary && <>
@@ -65,9 +66,12 @@ export function PeoplePanel({ congregation, scopeKey, today, months: monthCount 
         <Card className="p-5 sm:p-6"><h3 className="font-bold text-surface-950">Como está o rol de membros</h3><p className="mb-5 mt-1 text-sm text-surface-600">Distribuição atual por situação</p><StatusDonut entries={[{ label: 'Ativos', value: summary.status.ativo }, { label: 'Inativos', value: summary.status.inativo }, { label: 'Transferidos', value: summary.status.transferido }, { label: 'Falecidos', value: summary.status.falecido }]} /><p className="mt-5 border-t border-surface-100 pt-4 text-sm leading-6 text-surface-600">Inatividade, transferências e falecimentos são totais do cadastro atual, sem filtro por período.</p></Card>
       </div>
       <Card className="overflow-hidden"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-100 p-5 sm:px-6"><div className="flex items-center gap-3"><span className="rounded-xl bg-warning-50 p-2.5 text-warning-700"><Cake size={20} /></span><div><h3 className="font-bold text-surface-950">Aniversariantes do mês</h3><p className="mt-1 text-sm text-surface-600">Uma oportunidade de acolher e celebrar</p></div></div><Badge tone="warning">{summary.birthdays.length} neste mês</Badge></div>
-        {!birthdays.length ? <p className="p-6 text-sm text-surface-600">Nenhum aniversariante entre os membros ativos com data de nascimento informada.</p> : <ul className="grid max-h-80 divide-y divide-surface-100 overflow-y-auto sm:grid-cols-2">{birthdays.map((person) => {
-          const isToday = person.data_nascimento!.slice(5) === today.slice(5);
-          return <li key={person.id}><Link to={`/dashboard/pessoas/${person.id}`} className={`flex items-center gap-3 p-4 transition hover:bg-surface-50 sm:px-6 ${isToday ? 'bg-warning-50/60' : ''}`}><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold ${isToday ? 'bg-warning-100 text-warning-800' : 'bg-surface-100 text-surface-700'}`}>{person.data_nascimento!.slice(8)}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-surface-900">{person.nome_completo}</span><span className="mt-1 block text-sm text-surface-600">{person.data_nascimento!.slice(8, 10)}/{person.data_nascimento!.slice(5, 7)}</span></span>{isToday && <Badge tone="warning">Hoje</Badge>}</Link></li>;
+        {!birthdays.length ? <p className="p-6 text-sm text-surface-600">Nenhum aniversariante entre os membros ativos com data de nascimento informada.</p> : <ul className="grid max-h-80 grid-cols-1 divide-y divide-surface-100 overflow-y-auto overflow-x-hidden sm:grid-cols-2">{birthdays.map((person) => {
+          const isToday = isBirthdayToday(person.data_nascimento!, today);
+          const whatsapp = isToday ? birthdayWhatsApp(person) : null;
+          return <li key={person.id} className={`flex flex-wrap items-center sm:flex-nowrap ${isToday ? 'bg-warning-50/60' : ''}`}><Link to={`/dashboard/pessoas/${person.id}`} className="flex min-w-0 flex-1 basis-60 items-center gap-3 p-4 transition hover:bg-surface-50 sm:px-6"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold ${isToday ? 'bg-warning-100 text-warning-800' : 'bg-surface-100 text-surface-700'}`}>{person.data_nascimento!.slice(8)}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-surface-900">{person.nome_completo}</span><span className="mt-1 block text-sm text-surface-600">{person.data_nascimento!.slice(8, 10)}/{person.data_nascimento!.slice(5, 7)}</span></span>{isToday && <Badge tone="warning">Hoje</Badge>}</Link>{isToday && (whatsapp
+            ? <a href={whatsapp} target="_blank" rel="noreferrer" aria-label={`Enviar parabéns para ${person.nome_completo} pelo WhatsApp`} className="mb-4 ml-[72px] mr-4 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-secondary-600 px-4 text-sm font-semibold text-white shadow-soft transition duration-200 hover:bg-secondary-700 active:scale-[0.98] sm:mb-0 sm:ml-0 sm:mr-6"><MessageCircle size={17} />Dar parabéns</a>
+            : <span className="mb-4 ml-[72px] mr-4 shrink-0 text-[13px] text-surface-500 sm:mb-0 sm:ml-0 sm:mr-6">Sem WhatsApp no cadastro</span>)}</li>;
         })}</ul>}
       </Card>
     </>}</ResourceState>

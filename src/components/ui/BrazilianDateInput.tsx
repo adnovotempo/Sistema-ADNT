@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
+import { CalendarPopover } from '@/components/ui/CalendarPopover';
 import { formatBrazilianDateInput, isoDateToBrazilian, parseBrazilianDate, todayIsoDate } from '@/utils/date';
 
 interface BrazilianDateInputProps {
@@ -28,25 +29,18 @@ export function BrazilianDateInput({
   allowFuture = false,
 }: BrazilianDateInputProps) {
   const inputId = id ?? name ?? 'data_nascimento';
-  const pickerRef = useRef<HTMLInputElement>(null);
-
-  const openPicker = () => {
-    const picker = pickerRef.current;
-    if (!picker) return;
-    try {
-      picker.showPicker();
-    } catch {
-      picker.focus();
-    }
-  };
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
 
   const parsed = parseBrazilianDate(value, {allowFuture});
 
   return (
     <div className={`group/field space-y-1.5 ${containerClassName}`}>
       {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
-      <div className="relative">
+      <div ref={wrapperRef} className="relative">
         <input
+          ref={inputRef}
           id={inputId}
           name={name}
           value={value}
@@ -62,21 +56,22 @@ export function BrazilianDateInput({
         />
         <button
           type="button"
-          onClick={openPicker}
+          onClick={() => setOpen((shown) => !shown)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-surface-500 transition hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-200"
           aria-label="Abrir calendário"
         >
           <CalendarDays size={17} />
         </button>
-        <input
-          ref={pickerRef}
-          type="date"
-          value={parsed.iso ?? ''}
+        <CalendarPopover
+          open={open}
+          anchorRef={wrapperRef}
+          mode="date"
+          date={parsed.iso ?? ''}
           max={allowFuture ? undefined : todayIsoDate()}
-          onChange={(event) => onChange(isoDateToBrazilian(event.target.value))}
-          className="pointer-events-none absolute right-2 top-1/2 h-px w-px -translate-y-1/2 opacity-0"
-          tabIndex={-1}
-          aria-hidden="true"
+          onDate={(iso) => onChange(isoDateToBrazilian(iso))}
+          onClose={(returnFocus) => { setOpen(false); if (returnFocus) inputRef.current?.focus(); }}
         />
       </div>
       {error

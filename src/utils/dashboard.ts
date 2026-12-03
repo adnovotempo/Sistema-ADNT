@@ -17,6 +17,14 @@ export function dashboardMonths(today: string, count: number) {
   });
 }
 
+/** Nascidos em 29/02 são lembrados em 28/02 nos anos não bissextos. */
+export function isBirthdayToday(birth: string, today: string): boolean {
+  const year = Number(today.slice(0, 4));
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const day = birth.slice(5, 10);
+  return (day === '02-29' && !leap ? '02-28' : day) === today.slice(5);
+}
+
 export function summarizePeople(people: DashboardPerson[], today: string, months: ReturnType<typeof dashboardMonths>) {
   const status = { ativo: 0, inativo: 0, transferido: 0, falecido: 0 };
   const monthly = new Map(months.map((month) => [month.key, 0]));
@@ -34,7 +42,7 @@ export function summarizePeople(people: DashboardPerson[], today: string, months
     totalPeriod: [...monthly.values()].reduce((total, value) => total + value, 0),
     outsideActive: status.inativo + status.transferido + status.falecido,
     birthdays,
-    birthdaysToday: birthdays.filter((person) => person.data_nascimento!.slice(5) === today.slice(5)),
+    birthdaysToday: birthdays.filter((person) => isBirthdayToday(person.data_nascimento!, today)),
   };
 }
 

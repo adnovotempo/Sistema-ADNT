@@ -44,7 +44,7 @@ export function StatusDonut({ entries }: { entries: { label: string; value: numb
           return percentage > 0 && <circle key={entry.label} cx="110" cy="110" r="86" fill="none" stroke={dashboardColors[index]} strokeWidth="23" pathLength="100" strokeDasharray={`${percentage} ${100 - percentage}`} strokeDashoffset={-start} />;
         })}
       </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold tracking-tight text-surface-950">{integer.format(total)}</span><span className="mt-1 text-sm text-surface-600">pessoas no cadastro</span></div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold tracking-tight text-surface-950">{integer.format(total)}</span><span className="mt-1 text-center text-sm leading-5 text-surface-600">pessoas no<br />cadastro</span></div>
     </div>
     <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">{entries.map((entry, index) => <li key={entry.label} className="flex items-center gap-2 text-sm"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: dashboardColors[index] }} /><span className="flex-1 text-surface-600">{entry.label}</span><strong className="text-surface-950">{integer.format(entry.value)}</strong></li>)}</ul>
     {!total && <p className="mt-4 text-center text-sm text-surface-600">Nenhuma pessoa cadastrada nesta congregação.</p>}

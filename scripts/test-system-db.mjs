@@ -87,5 +87,25 @@ await db.query("UPDATE pessoas SET status='inativo' WHERE id=$1",[pid]);
 assert.equal((await call("SELECT count(*)::integer n FROM membros_historico WHERE pessoa_id=$1",[pid])).n,2);
 await db.exec("SET test.denied='relatorios.geral';");
 await assert.rejects(()=>call("SELECT relatorio_geral_igreja($1,current_date,current_date)",[cid]),/Sem permissão/);
+// Aniversariantes: Secretaria Geral e secretários do departamento/grupo, sem repetir.
+await db.exec('CREATE TABLE IF NOT EXISTS pessoa_departamentos(pessoa_id uuid,departamento_id uuid,ativo boolean DEFAULT true,funcao text); CREATE TABLE IF NOT EXISTS portal_membros(auth_user_id uuid,pessoa_id uuid,ativo boolean DEFAULT true);');
+await db.exec(readFileSync(new URL('../supabase/migrations/20261202220000_notificacao_aniversariantes.sql',import.meta.url),'utf8').replace('CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;',''));
+const bday=await insert('pessoas',{nome_completo:'Bia aniversariante',congregacao_id:cid,data_nascimento:'1990-06-15'});
+const leapPerson=await insert('pessoas',{nome_completo:'Léo bissexto',congregacao_id:cid,data_nascimento:'1992-02-29'});
+await insert('pessoas',{nome_completo:'Inativo',congregacao_id:cid,data_nascimento:'1990-06-15',status:'inativo'});
+const groupSecretary=await insert('pessoas',{nome_completo:'Secretária do grupo',congregacao_id:cid}), groupUser=await insert('auth.users',{id:crypto.randomUUID()});
+await db.query('INSERT INTO portal_membros(auth_user_id,pessoa_id) VALUES($1,$2)',[groupUser,groupSecretary]);
+const group=await insert('grupos',{departamento_id:dept});
+await db.query("INSERT INTO pessoa_grupos(grupo_id,pessoa_id,funcao) VALUES($1,$2,'Membro'),($1,$3,'Secretária')",[group,bday,groupSecretary]);
+const notify=async day=>(await call('SELECT processar_aniversariantes_do_dia($1::date) n',[day])).n;
+assert.equal(await notify('2027-06-15'),3);
+assert.equal(await notify('2027-06-15'),0);
+assert.deepEqual((await db.query("SELECT auth_user_id,link_url FROM notificacoes_usuario WHERE chave_unica LIKE 'aniversario-%' ORDER BY link_url,auth_user_id")).rows.map(r=>r.auth_user_id+r.link_url).sort(),[admin+'/dashboard',secretary+'/dashboard',groupUser+'/membro'].sort());
+assert.equal(await notify('2027-02-28'),1); // sem departamento: só a Secretaria Geral
+assert.equal(await notify('2028-02-28'),0);
+assert.equal(await notify('2028-02-29'),1);
+await db.query("UPDATE pessoas SET data_nascimento='1980-09-10' WHERE id=$1",[pid2]);
+assert.equal(await notify('2027-09-10'),1); // o secretário não é avisado do próprio aniversário
+assert(leapPerson);
 await db.close();
 console.log('Banco: migrations e fluxos de diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

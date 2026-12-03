@@ -2,10 +2,12 @@ import {
   createElement,
   forwardRef,
   isValidElement,
+  useId,
   type ElementType,
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { DateTimeInput } from '@/components/ui/DateTimeInput';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -18,8 +20,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { label, error, icon, id, className = '', containerClassName = '', ...props },
   ref,
 ) {
-  const inputId = id ?? props.name;
+  const generatedId = useId();
+  const inputId = id ?? props.name ?? generatedId;
   const iconNode = icon && (isValidElement(icon) ? icon : createElement(icon as ElementType, { size: 16 }));
+
+  const { type } = props;
+  if (type === 'date' || type === 'datetime-local' || type === 'time') {
+    return <div className={`group/field space-y-1.5 ${containerClassName}`}>
+      {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
+      <DateTimeInput {...props} ref={ref} type={type as 'date' | 'datetime-local' | 'time'} inputId={inputId} error={error} className={className} />
+      {error && <p id={`${inputId}-error`} className="text-xs font-medium text-error-700">{error}</p>}
+    </div>;
+  }
 
   return <div className={`group/field space-y-1.5 ${containerClassName}`}>
     {label && <label htmlFor={inputId} className="block text-sm font-semibold text-surface-800 transition-colors duration-200 group-focus-within/field:text-primary-700">{label}</label>}
