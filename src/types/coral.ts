@@ -72,6 +72,8 @@ export interface CoralRehearsalHymn {
   id: string;
   ensaio_id: string;
   hino_id: string;
+  /** Tom desta escala; sem ele, vale o tom do hino. */
+  tom?: string | null;
   ordem: number;
   observacoes: string | null;
   hino: CoralHymn | null;

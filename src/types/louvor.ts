@@ -63,6 +63,8 @@ export interface PraiseRehearsalSong {
   id: string;
   ensaio_id: string;
   repertorio_id: string;
+  /** Tom desta escala; sem ele, vale o tom da música. */
+  tom?: string | null;
   ordem: number;
   observacoes: string | null;
   musica: PraiseSong | null;

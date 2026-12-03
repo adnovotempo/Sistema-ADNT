@@ -37,6 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:dashboard
+      - run: npm run test:ministry
       - name: Build para /Sistema-ADNT/
         run: npm run build
         env:

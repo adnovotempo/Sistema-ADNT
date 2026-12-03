@@ -107,5 +107,46 @@ assert.equal(await notify('2028-02-29'),1);
 await db.query("UPDATE pessoas SET data_nascimento='1980-09-10' WHERE id=$1",[pid2]);
 assert.equal(await notify('2027-09-10'),1); // o secretário não é avisado do próprio aniversário
 assert(leapPerson);
+// Escalas do Louvor e do Coral.
+for(const module of ['louvor','coral']) await db.exec('ALTER TABLE '+module+'_ensaios ADD COLUMN titulo text,ADD COLUMN fim timestamptz,ADD COLUMN local text,ADD COLUMN observacoes text; CREATE UNIQUE INDEX ON '+module+'_escalas(ensaio_id,pessoa_id,funcao); CREATE TABLE '+module+'_integrantes(congregacao_id uuid,pessoa_id uuid,ativo boolean DEFAULT true)');
+await db.exec('ALTER TABLE notificacoes_usuario ADD COLUMN IF NOT EXISTS lida_em timestamptz,ADD COLUMN IF NOT EXISTS push_enviado_em timestamptz,ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(); CREATE TABLE louvor_repertorio(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),congregacao_id uuid,titulo text); CREATE TABLE coral_hinos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),congregacao_id uuid,titulo text); CREATE TABLE louvor_ensaio_repertorio(ensaio_id uuid,repertorio_id uuid,ordem integer); CREATE TABLE coral_ensaio_hinos(ensaio_id uuid,hino_id uuid,ordem integer); CREATE TABLE coral_configuracoes(congregacao_id uuid PRIMARY KEY,maestro_id uuid); GRANT ALL ON coral_configuracoes TO authenticated;');
+for(const [fn,table] of [['praise','louvor'],['coral','coral']]) await db.exec("CREATE FUNCTION is_current_member_in_"+fn+"(c uuid) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT EXISTS(SELECT 1 FROM public."+table+"_integrantes WHERE congregacao_id=c AND pessoa_id=public.get_current_member_person_id())'");
+await db.exec(readFileSync(new URL('../supabase/migrations/20261202230000_escalas_louvor_coral.sql',import.meta.url),'utf8').replace('CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;',''));
+const memberUser=await insert('auth.users',{id:crypto.randomUUID()});
+await db.query('INSERT INTO portal_membros(auth_user_id,pessoa_id) VALUES($1,$2)',[memberUser,pid2]);
+const permission=await insert('permissoes',{codigo:'louvor.gerenciar',nome:'x'});
+await db.query('INSERT INTO usuario_permissoes VALUES($1,$2,true)',[admin,permission]);
+for(const [module,songTable,link,column] of [['louvor','louvor_repertorio','louvor_ensaio_repertorio','repertorio_id'],['coral','coral_hinos','coral_ensaio_hinos','hino_id']]){
+  await db.query('INSERT INTO '+module+'_integrantes(congregacao_id,pessoa_id) VALUES($1,$2),($1,$3)',[cid,pid,pid2]);
+  const s1=await insert(songTable,{congregacao_id:cid,titulo:'A'}),s2=await insert(songTable,{congregacao_id:cid,titulo:'B'});
+  const at=h=>new Date(Date.now()+h*3600000).toISOString();
+  const data={congregacao_id:cid,tipo:'culto',titulo:'Culto',inicio:at(20),fim:at(22),local:'Sede',observacoes:'',roteiro:[{titulo:'Abertura',minutos:10}],pessoas:[{pessoa_id:pid2,funcao:'Vocal'}],musicas:[{id:s2,tom:'G'},{id:s1,tom:''}],proximas:[{inicio:at(188),fim:at(190)},{inicio:at(356),fim:at(358)}]};
+  const save=async d=>(await call('SELECT salvar_escala_ministerio($1,$2) id',[module,JSON.stringify(d)])).id;
+  const answer=async id=>(await call('SELECT resposta FROM '+module+'_escalas WHERE ensaio_id=$1 AND pessoa_id=$2',[id,pid2])).resposta;
+  const id=await save(data);
+  assert.equal((await call('SELECT count(*)::int n FROM '+module+'_ensaios WHERE serie_id IS NOT NULL')).n,3);
+  assert.deepEqual((await db.query('SELECT '+column+' AS id,tom FROM '+link+' WHERE ensaio_id=$1 ORDER BY ordem',[id])).rows,[{id:s2,tom:'G'},{id:s1,tom:null}]);
+  assert.equal((await call('SELECT notificar_escala_ministerio($1,$2) n',[module,id])).n,1);
+  assert.equal((await call('SELECT processar_lembretes_escalas() n')).n,1);
+  assert.equal((await call('SELECT processar_lembretes_escalas() n')).n,0);
+  await db.query("SELECT set_config('test.pid',$1,false)",[pid2]);
+  await call('SELECT responder_escala_ministerio($1,$2,$3)',[module,id,'confirmado']);
+  assert.equal((await call('SELECT escalas_do_membro($1) v',[module])).v[0].resposta,'confirmado');
+  await save({...data,id,proximas:[],pessoas:[{pessoa_id:pid2,funcao:'Vocal'},{pessoa_id:pid,funcao:'Vocal'}]});
+  assert.equal(await answer(id),'confirmado'); // editar a equipe preserva a resposta
+  await save({...data,id,proximas:[],inicio:at(21)});
+  assert.equal(await answer(id),'pendente'); // mudar o horário pede nova confirmação
+  await call('SELECT responder_escala_ministerio($1,$2,$3,$4)',[module,id,'recusado','Viagem']);
+  await assert.rejects(()=>call('SELECT responder_escala_ministerio($1,$2,$3)',[module,crypto.randomUUID(),'confirmado']),/não aceita/);
+  await assert.rejects(()=>save({...data,pessoas:[{pessoa_id:bday,funcao:'Vocal'}]}),/não fazem parte/);
+  await db.query("SELECT set_config('test.denied',$1,false)",[module+'.gerenciar']);
+  await assert.rejects(()=>save(data),/não autorizado/);
+  await db.exec("SET test.denied=''");
+}
+assert.equal((await call("SELECT count(*)::int n FROM notificacoes_usuario WHERE chave_unica LIKE 'recusa-louvor-%'")).n,1);
+await db.exec('SET ROLE authenticated');
+await assert.rejects(()=>db.query('UPDATE coral_configuracoes SET maestro_id=NULL'),/permission denied/);
+await assert.rejects(()=>db.query('SELECT * FROM ministerio_escalas_interna'),/permission denied/);
+await db.exec('RESET ROLE');
 await db.close();
 console.log('Banco: migrations e fluxos de diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

@@ -6,7 +6,6 @@ import type {
   CoralMember,
   CoralRehearsal,
   CoralRehearsalHymn,
-  CoralRehearsalInput,
   CoralScaleEntry,
   DefineChoirmasterResult,
   MemberCoralData,
@@ -84,75 +83,6 @@ export async function archiveCoralHymn(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function listCoralRehearsals(congregationId?: string): Promise<CoralRehearsal[]> {
-  let query = supabase.from('coral_ensaios').select('*').order('inicio', { ascending: false }).limit(200);
-  if (congregationId) query = query.eq('congregacao_id', congregationId);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as CoralRehearsal[];
-}
-
-export async function saveCoralRehearsal(input: CoralRehearsalInput, hymnIds: string[]): Promise<CoralRehearsal> {
-  const { data, error } = await supabase.rpc('agendar_evento_coral', { p_dados: input, p_hino_ids: hymnIds });
-  if (error) throw error;
-  return data as CoralRehearsal;
-}
-
-export async function listCoralRehearsalHymns(rehearsalId: string): Promise<CoralRehearsalHymn[]> {
-  const { data, error } = await supabase.from('coral_ensaio_hinos').select(`
-    id, ensaio_id, hino_id, ordem, observacoes,
-    hino:coral_hinos(*, audios:coral_hino_audios(naipe, arquivo_path, arquivo_nome))
-  `).eq('ensaio_id', rehearsalId).order('ordem').order('created_at');
-  if (error) throw error;
-  return (data ?? []) as unknown as CoralRehearsalHymn[];
-}
-
-export async function addCoralRehearsalHymn(rehearsalId: string, hymnId: string, order: number): Promise<void> {
-  const { error } = await supabase.from('coral_ensaio_hinos').insert({
-    ensaio_id: rehearsalId,
-    hino_id: hymnId,
-    ordem: order,
-  });
-  if (error) throw error;
-}
-
-export async function removeCoralRehearsalHymn(id: string): Promise<void> {
-  const { error } = await supabase.from('coral_ensaio_hinos').delete().eq('id', id);
-  if (error) throw error;
-}
-
-export async function listCoralScale(rehearsalId: string): Promise<CoralScaleEntry[]> {
-  const { data, error } = await supabase.from('coral_escalas').select(`
-    id, ensaio_id, pessoa_id, funcao, instrumento, observacoes, confirmado,
-    pessoa:pessoas(id, nome_completo, nome_preferencial, foto_url)
-  `).eq('ensaio_id', rehearsalId).order('funcao');
-  if (error) throw error;
-  return (data ?? []) as unknown as CoralScaleEntry[];
-}
-
-export async function addCoralScaleEntry(input: {
-  ensaio_id: string;
-  pessoa_id: string;
-  funcao: string;
-  instrumento: string | null;
-}): Promise<void> {
-  const { error } = await supabase.from('coral_escalas').insert(input);
-  if (error) throw error;
-}
-
-export async function removeCoralScaleEntry(id: string): Promise<void> {
-  const { error } = await supabase.from('coral_escalas').delete().eq('id', id);
-  if (error) throw error;
-}
-
-export async function notifyCoralRehearsal(rehearsalId: string): Promise<number> {
-  const { data, error } = await supabase.rpc('enfileirar_notificacoes_ensaio_coral', {
-    p_ensaio_id: rehearsalId,
-  });
-  if (error) throw error;
-  return Number(data ?? 0);
-}
-
 export async function listCurrentMemberCoral(personId: string): Promise<MemberCoralData | null> {
   const { data: memberData, error: memberError } = await supabase.from('coral_integrantes').select(`
     id, congregacao_id, pessoa_id, funcao, naipe, instrumento, observacoes, ativo, created_at, updated_at,
@@ -178,7 +108,7 @@ export async function listCurrentMemberCoral(personId: string): Promise<MemberCo
   const ids = rehearsals.map((item) => item.id);
   const [{ data: hymnData, error: hymnError }, { data: scaleData, error: scaleError }] = await Promise.all([
     supabase.from('coral_ensaio_hinos').select(`
-      id, ensaio_id, hino_id, ordem, observacoes,
+      *,
       hino:coral_hinos(*, audios:coral_hino_audios(naipe, arquivo_path, arquivo_nome))
     `).in('ensaio_id', ids).order('ordem'),
     supabase.from('coral_escalas').select(`
