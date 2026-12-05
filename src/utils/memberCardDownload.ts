@@ -23,7 +23,11 @@ export async function downloadCardPdf(faces: string[], name: string) {
     const image = await load(face);
     const canvas = document.createElement('canvas');
     canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
-    canvas.getContext('2d')!.drawImage(image, 0, 0);
+    const context = canvas.getContext('2d')!;
+    // Cantos transparentes ficariam pretos no JPEG do PDF.
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0);
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 85.6, 53.98);
   }
   save(pdf.output('blob'), `${name}.pdf`);

@@ -11,10 +11,9 @@ import { Input } from '@/components/ui/Input';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { Select } from '@/components/ui/Select';
 import { useCongregation } from '@/hooks/useCongregation';
-import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/hooks/useToast';
-import { defineChoirmaster, getCoralConfiguration, listCoralHymns, listCoralMembers, removeCoralMember, saveCoralMember } from '@/services/coral';
+import { getCoralConfiguration, listCoralHymns, listCoralMembers, removeCoralMember, saveCoralMember } from '@/services/coral';
 import { listarPessoasParaSelecao } from '@/services/pessoas';
 import { MUSICAL_INSTRUMENTS } from '@/types/membership';
 import type { CoralConfiguration, CoralHymn, CoralMember } from '@/types/coral';
@@ -29,16 +28,13 @@ const VOICE_PARTS = ['Soprano', 'Contralto', 'Tenor', 'Baixo', 'Instrumental', '
 const emptyMember: MemberForm = { pessoaId: '', funcao: 'Coralista', naipe: '', instrumento: '', observacoes: '' };
 export function CoralPage() {
   const { congregacaoAtualId } = useCongregation();
-  const { usuario } = useCurrentUser();
   const { hasPermission } = usePermissions();
   const { showToast } = useToast();
   const canManage = hasPermission('coral.gerenciar');
-  const canDefineChoirmaster = usuario?.role === 'secretaria_geral' && usuario.scope === 'global';
   const [configuration, setConfiguration] = useState<CoralConfiguration | null>(null);
   const [people, setPeople] = useState<PessoaSelectOption[]>([]);
   const [members, setMembers] = useState<CoralMember[]>([]);
   const [hymns, setHymns] = useState<CoralHymn[]>([]);
-  const [maestroId, setMaestroId] = useState('');
   const [memberForm, setMemberForm] = useState<MemberForm>(emptyMember);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<CoralLoadError>(null);
@@ -58,7 +54,6 @@ export function CoralPage() {
         listCoralHymns(congregacaoAtualId),
       ]);
       setConfiguration(config);
-      setMaestroId(config?.maestro_id ?? '');
       setPeople(personItems);
       setMembers(memberItems);
       setHymns(hymnItems);
@@ -79,23 +74,6 @@ export function CoralPage() {
   }, [members, people]);
   const ministryTeam = useMemo(() => members.map((member) => ({ pessoa_id: member.pessoa_id, nome: member.pessoa?.nome_completo ?? 'Pessoa indisponível', foto_url: member.pessoa?.foto_url ?? null, funcao: member.funcao === 'Coralista' && member.naipe ? member.naipe : member.funcao, instrumento: member.instrumento })), [members]);
   const ministrySongs = useMemo(() => hymns.map((hymn) => ({ id: hymn.id, titulo: hymn.titulo, autor: hymn.autor, tom: hymn.tom })), [hymns]);
-
-  const handleDefineChoirmaster = async () => {
-    if (!congregacaoAtualId || !maestroId) return;
-    setSaving(true);
-    try {
-      const result = await defineChoirmaster(congregacaoAtualId, maestroId);
-      await load();
-      showToast(
-        result.conta_configurada
-          ? 'Maestro definido e acesso ao Coral configurado.'
-          : 'Maestro definido. Ative o Portal do Membro dessa pessoa para liberar o acesso administrativo.',
-        result.conta_configurada ? 'success' : 'info',
-      );
-    } catch {
-      showToast('Não foi possível definir o maestro.', 'error');
-    } finally { setSaving(false); }
-  };
 
   const handleAddMember = async (event: FormEvent) => {
     event.preventDefault();
@@ -146,9 +124,8 @@ export function CoralPage() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <PessoaAvatar nome={configuration?.maestro?.nome_completo || 'Maestro'} fotoUrl={configuration?.maestro?.foto_url ?? null} className="h-16 w-16" />
-            <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary-600">Maestro responsável</p><h2 className="mt-1 truncate text-xl font-extrabold text-surface-950">{configuration?.maestro?.nome_completo || 'Ainda não definido'}</h2><p className="mt-1 text-sm text-surface-600">Definido somente pela Secretaria Geral. O maestro gerencia apenas o Coral.</p></div>
+            <div className="min-w-0"><p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary-600">Maestro responsável</p><h2 className="mt-1 truncate text-xl font-extrabold text-surface-950">{configuration?.maestro?.nome_completo || 'Ainda não definido'}</h2><p className="mt-1 text-sm text-surface-600">Vem do cadastro de membros: quem tem o cargo administrativo “Maestro do Coral” é o responsável pelo grupo.</p></div>
           </div>
-          {canDefineChoirmaster && <div className="grid gap-3 sm:grid-cols-[minmax(260px,1fr)_auto] sm:items-end"><Select label="Selecionar pessoa cadastrada" value={maestroId} onChange={(event) => setMaestroId(event.target.value)}><option value="">Selecione o maestro</option>{people.map((person) => <option key={person.id} value={person.id}>{person.nome_completo}</option>)}</Select><Button onClick={() => void handleDefineChoirmaster()} loading={saving} disabled={!maestroId}>Definir maestro</Button></div>}
         </div>
       </Card>
 

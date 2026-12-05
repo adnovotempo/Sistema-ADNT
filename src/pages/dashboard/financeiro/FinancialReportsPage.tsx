@@ -2,7 +2,7 @@ import { LOGO_URL } from '@/lib/appPaths';
 import { ReportExport } from '@/components/ui/ReportExport';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Download, FileBarChart, Filter, Loader2, Printer } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { BrazilianDateInput } from '@/components/ui/BrazilianDateInput';
 import { Card } from '@/components/ui/Card';
@@ -55,7 +55,11 @@ export function FinancialReportsPage() {
   const [people, setPeople] = useState<PessoaSelectOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [titherCongregationId, setTitherCongregationId] = useState('');
-  const [titherMonth, setTitherMonth] = useState(currentMonth());
+  // O lembrete do dia 1 abre aqui já no mês que acabou de fechar.
+  const [searchParams] = useSearchParams();
+  const reminderMonth = searchParams.get('dizimistas');
+  const [titherMonth, setTitherMonth] = useState(reminderMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(reminderMonth) ? reminderMonth : currentMonth());
+  useEffect(() => { if (reminderMonth) document.getElementById('lista-dizimistas')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [reminderMonth]);
   const [titherNames, setTitherNames] = useState<string[]>([]);
   const [tithersLoading, setTithersLoading] = useState(false);
 
@@ -176,7 +180,7 @@ export function FinancialReportsPage() {
         </div>
       </Card>
 
-      <Card className="mt-7 overflow-hidden print:hidden">
+      <Card id="lista-dizimistas" className="mt-7 scroll-mt-24 overflow-hidden print:hidden">
         <div className="border-b border-surface-200 bg-gradient-to-r from-primary-50 to-white px-5 py-5 sm:px-6"><div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><Printer size={21} /></span><div><h2 className="text-lg font-extrabold text-surface-950">Lista mensal de dizimistas</h2><p className="mt-1 text-sm leading-6 text-surface-600">A arte mostra somente os nomes, sem valores, datas ou outras informações financeiras.</p></div></div></div>
         <div className="grid gap-4 p-5 sm:grid-cols-[2fr_1fr_1fr] sm:items-start sm:p-6">
           <Select label="Congregação" name="dizimistas_congregacao" value={titherCongregationId} onChange={(event) => setTitherCongregationId(event.target.value)}><option value="">Selecione</option>{congregacoes.map((item) => <option key={item.id} value={item.id}>{formatCongregationLabel(item.nome_curto, item.nome)}</option>)}</Select>

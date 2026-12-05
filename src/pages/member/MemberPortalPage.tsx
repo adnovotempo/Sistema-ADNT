@@ -1,5 +1,7 @@
 import { MemberCardSummary } from '@/components/member/MemberCardSummary';
 import { LeadershipCard } from '@/pages/member/leadership/LeadershipPages';
+import { MemberDepartmentGroup, MemberDiaconatoGroup } from '@/components/member/MemberGroups';
+import { listMyGroups, type MyGroups } from '@/services/leadership';
 import { MemberAvailability, MemberScaleAnswer, MemberScalesProvider } from '@/components/ministry/MemberScales';
 import { PageTransition } from '@/components/common/PageTransition';
 import { DigitalMemberCard } from '@/components/member/DigitalMemberCard';
@@ -89,10 +91,18 @@ export function MemberPortalPage() {
   const { profile, refresh: refreshMember } = useMember();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('aba');
-  const tab = ['home', 'canal', 'contribua', 'cartao', 'dados'].includes(requestedTab || '') ? requestedTab : 'home';
   const requestedChannel = params.get('canal');
-  const [channel, setChannel] = useState(requestedChannel === 'coral' || requestedChannel === 'louvor' ? requestedChannel : 'avisos');
-  useEffect(() => { if (requestedChannel === 'coral' || requestedChannel === 'louvor') setChannel(requestedChannel); }, [requestedChannel]);
+  // Links antigos (avisos de escala) apontavam Louvor/Coral para o Canal; agora ficam em Grupos.
+  const legacyGroup = requestedTab === 'canal' && (requestedChannel === 'coral' || requestedChannel === 'louvor') ? requestedChannel : null;
+  useEffect(() => { if (legacyGroup) setParams({ aba: 'grupos', grupo: legacyGroup }, { replace: true }); }, [legacyGroup, setParams]);
+  const tab = legacyGroup ? 'grupos' : ['home', 'canal', 'contribua', 'cartao', 'dados', 'grupos'].includes(requestedTab || '') ? requestedTab : 'home';
+  const [channel, setChannel] = useState(requestedChannel === 'estudos' ? 'estudos' : 'avisos');
+  useEffect(() => { if (requestedChannel === 'estudos' || requestedChannel === 'avisos') setChannel(requestedChannel); }, [requestedChannel]);
+  const [groups, setGroups] = useState<MyGroups | null>(null);
+  const [groupsLoading, setGroupsLoading] = useState(true);
+  const requestedGroup = params.get('grupo') ?? legacyGroup;
+  const [group, setGroup] = useState<string | null>(requestedGroup);
+  useEffect(() => { if (requestedGroup) setGroup(requestedGroup); }, [requestedGroup]);
   const [showHistory, setShowHistory] = useState(false);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab]);
   const { showToast } = useToast();
@@ -201,6 +211,16 @@ export function MemberPortalPage() {
 
   useEffect(() => {
     let active = true;
+    setGroupsLoading(true);
+    void listMyGroups()
+      .then((data) => { if (active) setGroups(data); })
+      .catch(() => { if (active) setGroups({ diaconato: null, departamentos: [] }); })
+      .finally(() => { if (active) setGroupsLoading(false); });
+    return () => { active = false; };
+  }, [profile?.pessoa.id]);
+
+  useEffect(() => {
+    let active = true;
     setStudiesLoading(true);
     void listCurrentMemberStudies()
       .then((items) => { if (active) setStudies(items); })
@@ -243,6 +263,14 @@ export function MemberPortalPage() {
     [history],
   );
   const displayName = profile?.pessoa.nome_preferencial || profile?.pessoa.nome_completo || 'Membro';
+  const groupItems = useMemo(() => [
+    ...(praise ? [{ id: 'louvor', label: 'Louvor' }] : []), ...(coral ? [{ id: 'coral', label: 'Coral' }] : []),
+    ...(groups?.diaconato ? [{ id: 'diaconato', label: 'Diaconato' }] : []),
+    ...(groups?.departamentos ?? []).map((item) => ({ id: `dep-${item.id}`, label: item.nome })),
+  ], [praise, coral, groups]);
+  const currentGroup = groupItems.some((item) => item.id === group) ? group : groupItems[0]?.id ?? null;
+  const currentDepartment = groups?.departamentos.find((item) => `dep-${item.id}` === currentGroup);
+  const groupsPending = groupsLoading || praiseLoading || coralLoading;
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -374,13 +402,26 @@ export function MemberPortalPage() {
 
       <div hidden={tab !== 'canal'}>
         <h1 className="text-2xl font-extrabold">Canal</h1><p className="mt-2 text-sm text-surface-500">A palavra, os avisos e a vida da sua igreja.</p>
-        <div aria-label="Conteúdos do Canal" className="mt-5 flex flex-wrap gap-2">{[{ id: 'avisos', label: 'Avisos' }, { id: 'estudos', label: 'Estudos' }, ...(praise ? [{ id: 'louvor', label: 'Louvor' }] : []), ...(coral ? [{ id: 'coral', label: 'Coral' }] : [])].map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} onClick={() => setChannel(item.id)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${channel === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600'}`}>{item.label}</button>)}</div>
+        <div aria-label="Conteúdos do Canal" className="mt-5 flex flex-wrap gap-2">{[{ id: 'avisos', label: 'Avisos' }, { id: 'estudos', label: 'Estudos' }].map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} onClick={() => setChannel(item.id)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${channel === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600'}`}>{item.label}</button>)}</div>
         <PageTransition transitionKey={channel}>
         {channel === 'avisos' && <MemberNoticesSection notices={notices} loading={noticesLoading} />}
         {channel === 'estudos' && <MemberStudiesSection studies={studies} loading={studiesLoading} />}
-        {channel === 'louvor' && praise && <MemberScalesProvider key="louvor" module="louvor"><MemberPraiseSection data={praise} loading={praiseLoading} /><MemberAvailability personId={praise.integrante.pessoa_id} /></MemberScalesProvider>}
-        {channel === 'coral' && coral && <MemberScalesProvider key="coral" module="coral"><MemberCoralSection data={coral} loading={coralLoading} /><MemberAvailability personId={coral.integrante.pessoa_id} /></MemberScalesProvider>}
         </PageTransition>
+      </div>
+
+      <div hidden={tab !== 'grupos'}>
+        <h1 className="text-2xl font-extrabold">Grupos</h1><p className="mt-2 text-sm text-surface-500">Ensaios, escalas e informações dos grupos de que você participa.</p>
+        {groupsPending ? <p role="status" className="py-10 text-sm text-surface-500">Carregando seus grupos...</p>
+          : !groupItems.length ? <div className="mt-6"><EmptyPortalSection icon={<Users size={28} />} title="Você ainda não participa de um grupo" description="Quando a secretaria ou a liderança incluir você no Louvor, Coral, Diaconato ou em um departamento, ele aparece aqui." /></div>
+          : <>
+            <div aria-label="Seus grupos" className="scrollbar-none -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1">{groupItems.map(item => <button type="button" key={item.id} aria-pressed={currentGroup === item.id} onClick={() => { setGroup(item.id); setParams({ aba: 'grupos', grupo: item.id }, { replace: true }); }} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition ${currentGroup === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600 hover:border-surface-300'}`}>{item.label}</button>)}</div>
+            <PageTransition transitionKey={currentGroup ?? 'nenhum'}>
+            {currentGroup === 'louvor' && praise && <MemberScalesProvider key="louvor" module="louvor"><MemberPraiseSection data={praise} loading={praiseLoading} /><MemberAvailability personId={praise.integrante.pessoa_id} /></MemberScalesProvider>}
+            {currentGroup === 'coral' && coral && <MemberScalesProvider key="coral" module="coral"><MemberCoralSection data={coral} loading={coralLoading} /><MemberAvailability personId={coral.integrante.pessoa_id} /></MemberScalesProvider>}
+            {currentGroup === 'diaconato' && groups?.diaconato && <MemberDiaconatoGroup data={groups.diaconato} />}
+            {currentDepartment && <MemberDepartmentGroup department={currentDepartment} />}
+            </PageTransition>
+          </>}
       </div>
 
       <section id="contribua" hidden={tab !== 'contribua'}>

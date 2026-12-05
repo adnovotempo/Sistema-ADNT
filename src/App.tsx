@@ -47,7 +47,7 @@ import { PublicRegistrationPage } from '@/pages/public/PublicRegistrationPage';
 import { PublicVisitorRegistrationPage } from '@/pages/public/PublicVisitorRegistrationPage';
 import { PRIVATE_MEMBER_REGISTRATION_PATH } from '@/lib/publicRegistration';
 import { ROUTER_BASENAME } from '@/lib/appPaths';
-import { LeadershipClass, LeadershipDepartment, LeadershipHub, LeadershipMinistry } from '@/pages/member/leadership/LeadershipPages';
+import { LeadershipClass, LeadershipDepartment, LeadershipHub, LeadershipMinistry, LeadershipDiaconato } from '@/pages/member/leadership/LeadershipPages';
 import { StandaloneScopeGuard } from '@/routes/StandaloneScopeGuard';
 import { ScrollToTop } from '@/routes/ScrollToTop';
 import { StorageNotice } from '@/components/legal/StorageNotice';
@@ -381,6 +381,7 @@ function App() {
                           <Route path="lideranca" element={<LeadershipHub />} />
                           <Route path="lideranca/louvor" element={<LeadershipMinistry module="louvor" />} />
                           <Route path="lideranca/coral" element={<LeadershipMinistry module="coral" />} />
+                          <Route path="lideranca/diaconato" element={<LeadershipDiaconato />} />
                           <Route path="lideranca/turmas/:id" element={<LeadershipClass />} />
                           <Route path="lideranca/turmas/:id/aulas/:aulaId/presenca" element={<LeadershipClass attendance />} />
                           <Route path="lideranca/departamentos/:id" element={<LeadershipDepartment />} />

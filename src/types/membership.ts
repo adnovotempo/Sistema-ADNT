@@ -94,13 +94,13 @@ export const MUSICAL_INSTRUMENTS = [
 
 export const ECCLESIASTICAL_OFFICES = [
   'Pastor Presidente', 'Pastor Local', 'Pastor Auxiliar', 'Evangelista',
-  'Presbítero', 'Missionário(a)', 'Diácono', 'Diaconisa', 'Obreiro', 'Cooperador',
+  'Presbítero', 'Missionário(a)', 'Diácono', 'Diaconisa', 'Obreiro', 'Cooperador', 'Cooperadora',
 ] as const;
 
 export const ADMINISTRATIVE_OFFICES = [
   'Presidente', 'Vice-Presidente', 'Secretário Geral', '1º Secretário Local',
   '2º Secretário Local', 'Tesoureiro Geral', '1º Tesoureiro Local',
-  '2º Tesoureiro Local', 'Conselho Fiscal',
+  '2º Tesoureiro Local', 'Conselho Fiscal', 'Maestro do Coral', 'Líder do Diaconato',
 ] as const;
 
 export interface PreRegistration {

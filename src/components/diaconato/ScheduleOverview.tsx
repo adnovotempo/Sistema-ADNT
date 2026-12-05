@@ -1,73 +1,106 @@
 import { useState } from 'react';
-import { Printer } from 'lucide-react';
 import type { DiaconatoData } from '@/types/diaconato';
 import { addDays, eventsInWeek, monthWeeks, roleKey, scheduleComplete } from '@/utils/diaconato';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { ReportExport } from '@/components/ui/ReportExport';
+import { LOGO_URL } from '@/lib/appPaths';
 
-const date = (value: string) => new Date(value).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const TZ = 'America/Sao_Paulo';
+const day = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TZ });
+const weekday = (value: string) => new Date(value).toLocaleDateString('pt-BR', { weekday: 'short', timeZone: TZ }).replace('.', '');
+const time = (value: string) => new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 const shortDate = (value: string) => value.split('-').reverse().join('/');
+const firstName = (name: string) => name.trim().split(/\s+/).slice(0, 2).join(' ');
+
+/**
+ * Escala mensal/semanal no estilo da igreja (preto, laranja e branco), pronta
+ * para baixar em JPG ou PDF e enviar no grupo do Diaconato.
+ */
 export function ScheduleOverview({ data, year, month, congregation, disabled, onEdit }: {
   data: DiaconatoData; year: number; month: number; congregation: string; disabled: boolean; onEdit: (id: string) => void;
 }) {
   const [period, setPeriod] = useState('month');
   const weeks = monthWeeks(year, month);
   const selectedPeriod = period === 'month' || weeks.includes(period) ? period : 'month';
-  const events = (selectedPeriod === 'month' ? data.eventos : eventsInWeek(data.eventos_semanais ?? data.eventos, selectedPeriod)).slice().sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
+  const events = (selectedPeriod === 'month' ? data.eventos : eventsInWeek(data.eventos_semanais ?? data.eventos, selectedPeriod))
+    .filter((event) => event.status !== 'cancelado')
+    .slice().sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
   const roles = new Map(data.funcoes.filter(r => r.ativo).map(r => [roleKey(r.nome), r.nome]));
   for (const event of events) for (const duty of data.escalas.find(s => s.evento_id === event.id)?.funcoes ?? []) roles.set(roleKey(duty.funcao), duty.funcao);
   const columns = [...roles.entries()];
-  const name = (id: string | null) => data.pessoas.find(p => p.id === data.integrantes.find(m => m.id === id)?.pessoa_id)?.nome_completo ?? 'A definir';
-  const complete = events.filter(e => e.status !== 'cancelado' && scheduleComplete(data.escalas.find(s => s.evento_id === e.id)?.status, data.escalas.find(s => s.evento_id === e.id)?.funcoes ?? [])).length;
-  const pending = events.filter(e => e.status !== 'cancelado').length - complete;
-  const title = selectedPeriod === 'month' ? new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${shortDate(selectedPeriod)} a ${shortDate(addDays(selectedPeriod, 6))}`;
-  const print = () => {
-    const source = document.getElementById('diaconato-month-report');
-    if (!source) return;
-    const frame = document.createElement('iframe');
-    frame.title = 'Impressão da escala do diaconato';
-    frame.style.cssText = 'position:fixed;width:1px;height:1px;left:-10000px;border:0;';
-    document.body.append(frame);
-    const doc = frame.contentDocument;
-    if (!doc || !frame.contentWindow) { frame.remove(); return; }
-    doc.open();
-    doc.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala do diaconato</title><style>@page{size:A4 landscape;margin:10mm}body{font:10px Arial;color:#172c40}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{border:1px solid #789;padding:5px;overflow-wrap:anywhere}th{background:#115778;color:white}header{background:#19364e;color:white;padding:12px;text-align:center}h2{margin:0 0 6px}tr{break-inside:avoid}thead{display:table-header-group}button,[data-export-hide]{display:none}.summary{display:flex;justify-content:space-around;padding:12px;background:#edf3f5}p{white-space:pre-wrap}.overflow-x-auto{overflow:visible!important}table{min-width:0!important}</style></head><body></body></html>');
-    doc.close();
-    doc.body.append(source.cloneNode(true));
-    const win = frame.contentWindow;
-    win.addEventListener('afterprint', () => frame.remove(), { once: true });
-    void doc.fonts.ready.then(() => { win.focus(); win.print(); });
-    setTimeout(() => frame.remove(), 120000);
+  const name = (id: string | null) => {
+    const full = data.pessoas.find(p => p.id === data.integrantes.find(m => m.id === id)?.pessoa_id)?.nome_completo;
+    return full ? firstName(full) : null;
   };
-  return <Card className="space-y-4 overflow-hidden p-5">
-    <Select label="Período da escala e impressão" name="escala-periodo" value={selectedPeriod} disabled={disabled} onChange={e => setPeriod(e.target.value)}>
-      <option value="month">Mês completo</option>{weeks.map(w => <option key={w} value={w}>Semana: {shortDate(w)} a {shortDate(addDays(w, 6))}</option>)}
-    </Select>
-    <div id="diaconato-month-report">
-      <header className="bg-[#19364e] p-5 text-center text-white"><h2 className="text-lg font-bold uppercase">Escala {selectedPeriod === 'month' ? 'mensal' : 'semanal'} de diáconos</h2><p className="mt-1 text-sm">{congregation} · {title}</p></header>
-      <div className="summary flex flex-wrap justify-around gap-3 bg-surface-100 p-4 text-sm"><span>Eventos: <strong>{events.length}</strong></span><span>Completas: <strong>{complete}</strong></span><span>Pendentes: <strong>{pending}</strong></span></div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[1000px] border-collapse text-center text-xs">
-        <thead className="bg-[#115778] text-white"><tr>{['Data', 'Dia', 'Horário', 'Culto / evento', ...columns.map(([, name]) => name), 'Situação', 'Observações'].map(label => <th key={label} className="border border-surface-300 p-3">{label}</th>)}</tr></thead>
-        <tbody>{events.map(event => {
-          const schedule = data.escalas.find(s => s.evento_id === event.id);
-          const complete = scheduleComplete(schedule?.status, schedule?.funcoes ?? []);
-          return <tr key={event.id} className="border-b border-surface-200 even:bg-surface-50">
-            <td className="border p-2">{date(event.data_inicio)}</td><td className="border p-2">{new Date(event.data_inicio).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}</td><td className="border p-2">{event.dia_inteiro ? 'Dia inteiro' : new Date(event.data_inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}</td>
-            <td className="border p-2"><span>{event.titulo}</span><button data-export-hide className="mt-2 block w-full text-primary-700 underline" disabled={disabled} onClick={() => onEdit(event.id)}>Abrir escala</button></td>
-            {columns.map(([key]) => { const duties = schedule?.funcoes.filter(d => roleKey(d.funcao) === key) ?? []; return <td key={key} className="border p-2">{duties.length ? duties.map(d => name(d.integrante_id)).join(', ') : '—'}</td>; })}
-            <td className={`border p-2 font-bold ${event.status === 'cancelado' ? 'text-surface-500' : complete ? 'text-green-800' : 'text-amber-800'}`}>{event.status === 'cancelado' ? 'Cancelado' : complete ? 'Completa' : 'Pendente'}</td><td className="whitespace-pre-wrap border p-2">{schedule?.observacoes || '—'}</td>
-          </tr>;
-        })}</tbody>
-      </table></div>
-      {!events.length && <p className="p-6 text-center text-sm text-surface-500">Nenhum evento neste período. Cadastre os cultos e eventos na Agenda.</p>}
-      <div className="mt-5 space-y-2 text-xs"><h3 className="font-bold">Orientações das funções</h3>{columns.map(([key, label]) => {
-        const descriptions = [...new Set(events.flatMap(e => data.escalas.find(s => s.evento_id === e.id)?.funcoes.filter(d => roleKey(d.funcao) === key).map(d => d.observacoes).filter(Boolean) ?? []))];
-        return <p key={key}><strong>{label}: </strong>{descriptions.join(' / ') || data.funcoes.find(r => roleKey(r.nome) === key)?.descricao || 'Sem orientação cadastrada.'}</p>;
-      })}</div>
+  const complete = events.filter(e => scheduleComplete(data.escalas.find(s => s.evento_id === e.id)?.status, data.escalas.find(s => s.evento_id === e.id)?.funcoes ?? [])).length;
+  const title = selectedPeriod === 'month'
+    ? new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+    : `${shortDate(selectedPeriod)} a ${shortDate(addDays(selectedPeriod, 6))}`;
+  const exportWidth = Math.max(1100, columns.length * 150 + 520);
+
+  return <Card className="space-y-5 overflow-hidden p-5">
+    <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+      <Select label="Período da escala" name="escala-periodo" value={selectedPeriod} disabled={disabled} onChange={e => setPeriod(e.target.value)}>
+        <option value="month">Mês completo</option>{weeks.map(w => <option key={w} value={w}>Semana: {shortDate(w)} a {shortDate(addDays(w, 6))}</option>)}
+      </Select>
+      <ReportExport target="diaconato-month-report" filename={`escala-diaconato-${year}-${String(month).padStart(2, '0')}${selectedPeriod === 'month' ? '' : `-${selectedPeriod}`}`} landscape image="jpg" width={exportWidth} disabled={disabled || !events.length} />
     </div>
-    <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={disabled || !events.length} onClick={print}><Printer size={16} />Imprimir escala {selectedPeriod === 'month' ? 'mensal' : 'semanal'}</Button><ReportExport target="diaconato-month-report" filename={`escala-diaconato-${year}-${month}-${selectedPeriod}`} landscape width={Math.max(1400, columns.length * 130 + 600)} disabled={disabled || !events.length} /></div>
-    <p className="text-xs text-surface-500">Cada linha corresponde a um evento da Agenda. A impressão usa as escalas salvas. Semanas vão de segunda a domingo e incluem dias de meses vizinhos.</p>
+
+    <div className="overflow-x-auto rounded-[28px]">
+      <section id="diaconato-month-report" className="min-w-[760px] overflow-hidden rounded-[28px] border border-black/10 bg-white" style={{ fontFamily: '"Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif' }}>
+        <header className="relative flex items-center gap-5 overflow-hidden px-7 py-6 text-white" style={{ background: 'radial-gradient(circle at 100% 0%, rgba(236,87,39,0.5), rgba(236,87,39,0) 55%), #171a20' }}>
+          <img src={LOGO_URL} alt="AD Novo Tempo" className="relative h-14 w-auto" style={{ filter: 'brightness(0) invert(1)' }} />
+          <div className="relative min-w-0 flex-1">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#f69d75]">Assembleia de Deus Novo Tempo · Diaconato</p>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.02em]">Escala {selectedPeriod === 'month' ? 'mensal' : 'semanal'} de diáconos</h2>
+            <p className="mt-0.5 text-sm text-white/70">{congregation} · {title.charAt(0).toUpperCase() + title.slice(1)}</p>
+          </div>
+          <div className="relative hidden gap-2 text-center sm:flex">
+            {[['Cultos', events.length], ['Completas', complete], ['Pendentes', events.length - complete]].map(([label, value]) => <div key={label} className="rounded-2xl bg-white/10 px-4 py-2"><p className="text-lg font-extrabold leading-none">{value}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">{label}</p></div>)}
+          </div>
+        </header>
+        <div className="h-1.5 bg-gradient-to-r from-[#b62e10] via-[#ec5727] to-[#ffa84a]" />
+
+        <div className="p-5">
+          <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-2xl border border-[#f3d3c6] text-left text-[13px]">
+            <thead>
+              <tr className="bg-[#ec5727] text-white">
+                {['Data', 'Culto / evento', ...columns.map(([, label]) => label)].map((label, index) => <th key={`${label}-${index}`} className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.1em]">{label}</th>)}
+              </tr>
+            </thead>
+            <tbody>{events.map((event, row) => {
+              const schedule = data.escalas.find(s => s.evento_id === event.id);
+              const ok = scheduleComplete(schedule?.status, schedule?.funcoes ?? []);
+              return <tr key={event.id} data-report-row className={row % 2 ? 'bg-[#fff6f2]' : 'bg-white'}>
+                <td className="whitespace-nowrap border-t border-[#f3d3c6] px-4 py-3 align-top">
+                  <span className="block text-base font-extrabold text-[#171a20]">{day(event.data_inicio)}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#b62e10]">{weekday(event.data_inicio)}{event.dia_inteiro ? '' : ` · ${time(event.data_inicio)}`}</span>
+                </td>
+                <td className="border-t border-[#f3d3c6] px-4 py-3 align-top">
+                  <span className="block font-bold text-[#171a20]">{event.titulo}</span>
+                  {!ok && <span className="mt-1 inline-block rounded-full bg-[#171a20] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">Pendente</span>}
+                  <button data-export-hide type="button" className="mt-1.5 block text-xs font-bold text-[#b62e10] underline-offset-2 hover:underline disabled:opacity-50" disabled={disabled} onClick={() => onEdit(event.id)}>Abrir escala</button>
+                </td>
+                {columns.map(([key]) => {
+                  const people = (schedule?.funcoes.filter(d => roleKey(d.funcao) === key) ?? []).map(d => name(d.integrante_id));
+                  return <td key={key} className="border-t border-[#f3d3c6] px-4 py-3 align-top">{people.length ? people.map((person, index) => <span key={index} className={`block font-semibold ${person ? 'text-[#171a20]' : 'text-[#9aa1aa]'}`}>{person ?? 'A definir'}</span>) : <span className="text-[#9aa1aa]">—</span>}</td>;
+                })}
+              </tr>;
+            })}</tbody>
+          </table>
+          {!events.length && <p className="p-6 text-center text-sm text-surface-500">Nenhum culto neste período. Cadastre os cultos e eventos na Agenda.</p>}
+          {events.some(e => data.escalas.find(s => s.evento_id === e.id)?.observacoes) && <div className="mt-4 rounded-2xl bg-[#fff6f2] p-4 text-xs leading-5 text-[#171a20]">
+            <p className="mb-1 font-extrabold uppercase tracking-[0.1em] text-[#b62e10]">Observações</p>
+            {events.map(e => { const note = data.escalas.find(s => s.evento_id === e.id)?.observacoes; return note ? <p key={e.id}><strong>{day(e.data_inicio)} · {e.titulo}:</strong> {note}</p> : null; })}
+          </div>}
+        </div>
+        <footer className="flex items-center justify-between bg-[#171a20] px-7 py-3 text-[11px] font-semibold text-white/70">
+          <span>Diaconato · servindo com alegria</span>
+          <span className="font-extrabold text-[#f69d75]">AD Novo Tempo</span>
+        </footer>
+      </section>
+    </div>
+    <p className="text-xs text-surface-500">Baixe em JPG para enviar direto no grupo do Diaconato, ou em PDF para imprimir. Cultos cancelados não aparecem. Semanas vão de segunda a domingo.</p>
   </Card>;
 }

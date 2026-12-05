@@ -1,6 +1,7 @@
 import { PageTransition } from '@/components/common/PageTransition';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
 import { LOGO_URL } from '@/lib/appPaths';
+import { useAreaContext } from '@/contexts/LeaderScope';
 import {
   useCallback,
   useEffect,
@@ -86,13 +87,16 @@ export function DiaconatoPage() {
     { usuario } = useCurrentUser(),
     { hasPermission } = usePermissions(),
     { showToast } = useToast();
+  const { portal } = useAreaContext();
+  // No Portal, o LeaderScope já limita à congregação do líder.
   const allowed = congregation.congregacoes.filter(
-    (c) => usuario?.scope === "global" || c.id === usuario?.congregacao_id,
+    (c) => portal || usuario?.scope === "global" || c.id === usuario?.congregacao_id,
   );
   const cid = allowed.some((c) => c.id === congregation.congregacaoAtualId)
     ? congregation.congregacaoAtualId
     : (allowed[0]?.id ?? null);
-  const can = hasPermission("diaconato.gerenciar");
+  // Escalas, funções e informações da equipe: só o Líder do Diaconato, pelo Portal.
+  const can = portal && hasPermission("diaconato.gerenciar");
   const [data, setData] = useState<DiaconatoData>(EMPTY),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -281,6 +285,11 @@ export function DiaconatoPage() {
         title="Diaconato"
         description="Obreiros, diáconos e funções de cada evento em um só lugar."
       />
+      {!portal && (
+        <Card className="border-primary-200 bg-primary-50/60 p-4 text-sm leading-6 text-surface-700">
+          As escalas e as funções são montadas pelo <strong>Líder do Diaconato</strong>, pelo Portal do Membro. O líder é definido no cadastro de membros (cargo administrativo “Líder do Diaconato”), somente pela secretaria ou pelo pastor.
+        </Card>
+      )}
       <Card className="grid items-end gap-4 p-5 md:grid-cols-3">
         <Select
           name="diaconato-congregacao"
@@ -413,18 +422,13 @@ export function DiaconatoPage() {
               <option value="inativos">Inativos</option>
               <option value="todos">Todos</option>
             </Select>
-            {can && (
-              <Button disabled={busy} onClick={() => openMember()}>
-                <Plus size={17} />
-                Adicionar do cadastro
-              </Button>
-            )}
+            <p className="rounded-xl bg-surface-50 px-4 py-3 text-xs leading-5 text-surface-600">A equipe vem do cadastro de membros: Diáconos, Diaconisas, Obreiros e Cooperadores(as). Para incluir ou remover alguém, a secretaria altera o cargo eclesiástico no cadastro.</p>
           </Card>
           {memberForm && can && (
             <Card className="p-5">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-lg font-bold">
-                  {editing ? "Editar integrante" : "Adicionar integrante"}
+                  Informações da equipe
                 </h2>
                 <Button
                   variant="ghost"
@@ -436,41 +440,7 @@ export function DiaconatoPage() {
                 </Button>
               </div>
               <form onSubmit={submitMember} className="mt-5 space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Select
-                    name="diaconato-pessoa"
-                    label="Pessoa cadastrada"
-                    required
-                    value={personId}
-                    disabled={!!editing || busy}
-                    onChange={(e) => setPersonId(e.target.value)}
-                  >
-                    <option value="">Selecione a pessoa</option>
-                    {data.pessoas
-                      .filter(
-                        (p) =>
-                          p.id === personId ||
-                          !data.integrantes.some(
-                            (i) => i.pessoa_id === p.id && i.ativo,
-                          ),
-                      )
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.nome_completo}
-                        </option>
-                      ))}
-                  </Select>
-                  <Input
-                    name="diaconato-classificacao"
-                    label="Classificação no diaconato"
-                    placeholder="Ex.: Obreiro, Diácono, Diaconisa"
-                    required
-                    maxLength={80}
-                    value={classification}
-                    disabled={busy}
-                    onChange={(e) => setClassification(e.target.value)}
-                  />
-                </div>
+                <p className="text-sm font-semibold text-surface-800">{person(personId)?.nome_completo ?? "Integrante"} · {classification}</p>
                 <Textarea
                   name="diaconato-notas"
                   label="Informações da equipe"
@@ -481,12 +451,11 @@ export function DiaconatoPage() {
                   onChange={(e) => setMemberNotes(e.target.value)}
                 />
                 <p className="text-xs text-surface-500">
-                  Nome, foto e contatos vêm do cadastro da pessoa. A
-                  classificação aqui não altera o cargo eclesiástico.
+                  Nome, foto, contatos e cargo vêm do cadastro de membros.
                 </p>
                 <Button type="submit" disabled={busy || !personId}>
                   <Save size={17} />
-                  Salvar integrante
+                  Salvar informações
                 </Button>
               </form>
             </Card>
@@ -539,34 +508,7 @@ export function DiaconatoPage() {
                           disabled={busy || !p}
                           onClick={() => openMember(m)}
                         >
-                          Editar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                m.ativo
-                                  ? "Desativar integrante? As escalas anteriores serão preservadas."
-                                  : "Reativar integrante?",
-                              )
-                            )
-                              void run(
-                                () =>
-                                  saveDiaconatoMember(
-                                    cid,
-                                    m.pessoa_id,
-                                    m.classificacao,
-                                    m.observacoes,
-                                    !m.ativo,
-                                  ),
-                                "Situação atualizada.",
-                              );
-                          }}
-                        >
-                          {m.ativo ? "Desativar" : "Reativar"}
+                          Anotações
                         </Button>
                       </>
                     )}
@@ -577,8 +519,8 @@ export function DiaconatoPage() {
           </div>
           {!visible.length && (
             <Card className="p-8 text-center text-surface-500">
-              Nenhum integrante encontrado. Adicione obreiros e diáconos a
-              partir do cadastro de pessoas.
+              Nenhum integrante encontrado. Diáconos, Diaconisas, Obreiros e
+              Cooperadores(as) aparecem aqui conforme o cargo no cadastro de membros.
             </Card>
           )}
           {selectedMember && (
@@ -752,6 +694,7 @@ export function DiaconatoPage() {
                 <ReportExport
                   target="diaconato-report"
                   filename={`escala-diaconato-${event.id}`}
+                  image="jpg"
                   width={1000}
                   disabled={!duties.length || dirty || busy}
                 />
@@ -769,67 +712,44 @@ export function DiaconatoPage() {
                   Salve a escala antes de copiar ou exportar.
                 </p>
               )}
-              <Card
-                id="diaconato-report"
-                className="space-y-5 overflow-hidden p-5"
-              >
-                <header className="flex items-center gap-4 border-b border-primary-200 pb-5">
-                  <img
-                    src={LOGO_URL}
-                    alt="AD Novo Tempo"
-                    style={{ height: 64, width: "auto" }}
-                  />
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-primary-700">
-                      AD Novo Tempo · Diaconato
-                    </p>
-                    <h2 className="mt-1 text-xl font-bold">{event.titulo}</h2>
-                    <p className="mt-1 text-sm">
-                      {allowed.find((c) => c.id === cid)?.nome}
-                    </p>
+              <div className="overflow-x-auto rounded-[28px]">
+              <section id="diaconato-report" className="min-w-[640px] overflow-hidden rounded-[28px] border border-black/10 bg-white">
+                <header className="flex items-center gap-5 px-7 py-6 text-white" style={{ background: 'radial-gradient(circle at 100% 0%, rgba(236,87,39,0.5), rgba(236,87,39,0) 55%), #171a20' }}>
+                  <img src={LOGO_URL} alt="AD Novo Tempo" className="h-14 w-auto" style={{ filter: 'brightness(0) invert(1)' }} />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#f69d75]">AD Novo Tempo · Diaconato</p>
+                    <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.02em]">{event.titulo}</h2>
+                    <p className="mt-0.5 text-sm text-white/70">{eventDate(event)}{event.local ? ` · ${event.local}` : ""} · {allowed.find((c) => c.id === cid)?.nome}</p>
                   </div>
                 </header>
-                <p className="text-sm">
-                  {eventDate(event)}
-                  {event.local ? ` · ${event.local}` : ""}
-                </p>
-                <p className="text-xs font-bold uppercase">
-                  {event.status === "cancelado" ? "EVENTO CANCELADO · " : ""}
-                  {status === "rascunho" ? "Rascunho" : "Escala definida"}
-                </p>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] text-left text-sm">
-                    <thead className="bg-primary-50">
-                      <tr>
-                        <th className="p-3">Nº</th>
-                        <th className="p-3">Função</th>
-                        <th className="p-3">Responsável</th>
-                        <th className="p-3">Orientação</th>
+                <div className="h-1.5 bg-gradient-to-r from-[#b62e10] via-[#ec5727] to-[#ffa84a]" />
+                <div className="space-y-4 p-5">
+                  {(event.status === "cancelado" || status === "rascunho") && <p className="inline-block rounded-full bg-[#171a20] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">{event.status === "cancelado" ? "Evento cancelado" : "Rascunho"}</p>}
+                  <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-2xl border border-[#f3d3c6] text-left text-sm">
+                    <thead>
+                      <tr className="bg-[#ec5727] text-white">
+                        {["Função", "Responsável", "Orientação"].map((label) => <th key={label} className="px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.1em]">{label}</th>)}
                       </tr>
                     </thead>
                     <tbody>
                       {duties.map((d, i) => (
-                        <tr key={d.id} className="border-b border-surface-100">
-                          <td className="p-3">{i + 1}</td>
-                          <td className="break-words p-3">{d.funcao}</td>
-                          <td className="break-words p-3">
-                            {memberName(d.integrante_id)}
-                          </td>
-                          <td className="break-words p-3">
-                            {d.observacoes || "—"}
-                          </td>
+                        <tr key={d.id} data-report-row className={i % 2 ? "bg-[#fff6f2]" : "bg-white"}>
+                          <td className="break-words border-t border-[#f3d3c6] px-4 py-3 font-bold text-[#171a20]">{d.funcao}</td>
+                          <td className="break-words border-t border-[#f3d3c6] px-4 py-3 font-semibold text-[#171a20]">{memberName(d.integrante_id)}</td>
+                          <td className="break-words border-t border-[#f3d3c6] px-4 py-3 text-[#4b5563]">{d.observacoes || "—"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                  {notes && (
+                    <div className="rounded-2xl bg-[#fff6f2] p-4 text-sm text-[#171a20]">
+                      <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#b62e10]">Orientações gerais</p>
+                      <p className="whitespace-pre-wrap break-words">{notes}</p>
+                    </div>
+                  )}
                 </div>
-                {notes && (
-                  <p className="whitespace-pre-wrap break-words text-sm">
-                    <strong>Orientações gerais: </strong>
-                    {notes}
-                  </p>
-                )}
-              </Card>
+              </section>
+              </div>
             </>
           )}
         </>

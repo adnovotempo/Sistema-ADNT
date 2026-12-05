@@ -88,6 +88,8 @@ export function PessoaFormPage() {
   const navigate = useNavigate();
   const { congregacoes, congregacaoAtualId } = useCongregation();
   const { usuario } = useCurrentUser();
+  // Cargos (inclusive Maestro do Coral e Líder do Diaconato) só pela secretaria e pelo pastor.
+  const canSetOffices = ['secretaria_geral', 'secretaria_congregacao', 'pastor'].includes(usuario?.role ?? '');
   const { showToast } = useToast();
   const isGlobal = usuario?.scope === 'global';
   const numeroInputRef = useRef<HTMLInputElement>(null);
@@ -384,7 +386,7 @@ export function PessoaFormPage() {
           // O upload órfão continuará privado e pode ser removido posteriormente.
         }
       }
-      showToast('Não foi possível salvar o cadastro ou enviar a foto. Verifique os dados e tente novamente.', 'error');
+      showToast(error && typeof error === 'object' && 'message' in error && String(error.message).startsWith('Somente a secretaria') ? String(error.message) : 'Não foi possível salvar o cadastro ou enviar a foto. Verifique os dados e tente novamente.', 'error');
     } finally {
       setSaving(false);
     }
@@ -488,11 +490,12 @@ export function PessoaFormPage() {
             {form.batizado_aguas && <BrazilianDateInput name="data_batismo" label="Data de batismo" value={form.data_batismo} error={errors.data_batismo} autoComplete="off" onChange={(value) => updateField('data_batismo', value)} />}
           </div>
           <div className="mt-6 space-y-6 border-t border-surface-100 pt-6">
-            <Select name="cargo_eclesiastico" label="Cargo eclesiástico" value={form.cargos_eclesiasticos[0] ?? ''} onChange={(event) => setForm((current) => ({ ...current, cargos_eclesiasticos: event.target.value ? [event.target.value] : [] }))}>
+            {!canSetOffices && <p className="rounded-xl bg-surface-50 px-4 py-3 text-xs font-semibold text-surface-600">Somente a secretaria ou o pastor podem alterar cargos.</p>}
+            <Select name="cargo_eclesiastico" label="Cargo eclesiástico" disabled={!canSetOffices} value={form.cargos_eclesiasticos[0] ?? ''} onChange={(event) => setForm((current) => ({ ...current, cargos_eclesiasticos: event.target.value ? [event.target.value] : [] }))}>
               <option value="">Nenhum cargo eclesiástico</option>
               {ECCLESIASTICAL_OFFICES.map((office) => <option key={office} value={office}>{office}</option>)}
             </Select>
-            <ChoiceGrid title="Cargos administrativos" options={ADMINISTRATIVE_OFFICES} selected={form.cargos_administrativos} onChange={(items) => setForm((current) => ({ ...current, cargos_administrativos: items }))} />
+            <ChoiceGrid title="Cargos administrativos" disabled={!canSetOffices} options={ADMINISTRATIVE_OFFICES} selected={form.cargos_administrativos} onChange={(items) => setForm((current) => ({ ...current, cargos_administrativos: items }))} />
           </div>
         </FormSection>
 
@@ -547,7 +550,7 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
   return <Card className="p-5 sm:p-6"><h2 className="mb-5 text-lg font-bold text-surface-950">{title}</h2>{children}</Card>;
 }
 
-function ChoiceGrid({ title, options, selected, onChange }: { title: string; options: readonly string[]; selected: string[]; onChange: (items: string[]) => void }) {
+function ChoiceGrid({ title, options, selected, onChange, disabled = false }: { title: string; options: readonly string[]; selected: string[]; onChange: (items: string[]) => void; disabled?: boolean }) {
   const toggle = (option: string) => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option]);
-  return <fieldset><legend className="mb-3 text-sm font-bold text-surface-800">{title}</legend><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{options.map((option) => <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-semibold transition ${selected.includes(option) ? 'border-primary-300 bg-primary-50 text-primary-900' : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300 hover:bg-surface-50'}`}><input type="checkbox" checked={selected.includes(option)} onChange={() => toggle(option)} className="h-4 w-4 accent-primary-600" /><span>{option}</span></label>)}</div></fieldset>;
+  return <fieldset><legend className="mb-3 text-sm font-bold text-surface-800">{title}</legend><div className={`grid gap-2 sm:grid-cols-2 lg:grid-cols-3 ${disabled ? 'pointer-events-none opacity-60' : ''}`}>{options.map((option) => <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-semibold transition ${selected.includes(option) ? 'border-primary-300 bg-primary-50 text-primary-900' : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300 hover:bg-surface-50'}`}><input type="checkbox" disabled={disabled} checked={selected.includes(option)} onChange={() => toggle(option)} className="h-4 w-4 accent-primary-600" /><span>{option}</span></label>)}</div></fieldset>;
 }

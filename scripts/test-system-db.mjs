@@ -187,6 +187,53 @@ await assert.rejects(()=>call('SELECT salvar_comunicado_departamento($1,$2)',[de
 await asMember(other);
 assert.equal((await db.query('SELECT * FROM comunicados_departamento_lider($1)',[dept2])).rows.length,0);
 await db.exec("SET test.denied=''");
+// Grupos: maestro e diaconato pelo cadastro, secretário do grupo e lembrete mensal.
+await db.exec("ALTER TABLE pessoas ADD COLUMN cargos_administrativos text[] NOT NULL DEFAULT '{}'; ALTER TABLE coral_configuracoes ADD COLUMN created_at timestamptz DEFAULT now(),ADD COLUMN updated_at timestamptz DEFAULT now(); CREATE UNIQUE INDEX ON coral_integrantes(congregacao_id,pessoa_id); ALTER TABLE departamentos ADD COLUMN descricao text,ADD COLUMN logo_path text; ALTER TABLE pessoa_departamentos ADD COLUMN data_entrada date,ADD COLUMN data_saida date,ADD COLUMN created_at timestamptz DEFAULT now();");
+await db.query("SELECT set_config('test.uid',$1,false),set_config('test.pid',$2,false)",[admin,pid]);
+await db.exec(readFileSync(new URL('../supabase/migrations/20261205120000_grupos_diaconato_secretarios.sql',import.meta.url),'utf8').replace('CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;',''));
+assert.deepEqual((await call('SELECT cargos_eclesiasticos c FROM pessoas WHERE id=$1',[pid])).c,['Diácono']); // equipe anterior preservada
+const coop=await insert('pessoas',{nome_completo:'Carla cooperadora',congregacao_id:cid});
+await db.query("UPDATE pessoas SET cargos_eclesiasticos='{Cooperadora}' WHERE id=$1",[coop]);
+assert.equal((await call('SELECT classificacao,ativo FROM diaconato_integrantes WHERE pessoa_id=$1',[coop])).classificacao,'Cooperadora');
+await db.query("UPDATE pessoas SET cargos_eclesiasticos='{}' WHERE id=$1",[coop]);
+assert.equal((await call('SELECT ativo FROM diaconato_integrantes WHERE pessoa_id=$1',[coop])).ativo,false);
+await db.query("UPDATE pessoas SET cargos_administrativos='{Maestro do Coral}' WHERE id=$1",[coop]);
+assert.equal((await call('SELECT maestro_id FROM coral_configuracoes WHERE congregacao_id=$1',[cid])).maestro_id,coop);
+assert.equal((await call('SELECT funcao FROM coral_integrantes WHERE pessoa_id=$1',[coop])).funcao,'Maestro');
+await db.query("UPDATE pessoas SET cargos_administrativos='{}' WHERE id=$1",[coop]);
+assert.equal((await call('SELECT maestro_id FROM coral_configuracoes WHERE congregacao_id=$1',[cid])).maestro_id,null);
+await db.query("SELECT set_config('test.uid',$1,false)",[secretary]); // papel 'lider' não altera cargos
+await assert.rejects(()=>db.query("UPDATE pessoas SET cargos_administrativos='{Líder do Diaconato}' WHERE id=$1",[pid2]),/Somente a secretaria/);
+await db.query("SELECT set_config('test.uid',$1,false)",[admin]);
+await db.query("UPDATE pessoas SET cargos_administrativos='{Líder do Diaconato}' WHERE id=$1",[pid2]);
+await asMember(pid2); await db.exec("SET test.denied='diaconato.visualizar'");
+assert.equal((await call('SELECT diaconato_acesso($1,true) v',[cid])).v,true);
+assert((await call('SELECT minhas_liderancas() v')).v.some(item=>item.tipo==='diaconato'));
+assert.equal((await call("SELECT salvar_integrante_diaconato($1,$2,'x','Chega cedo',true) id",[cid,pid])).id,member1);
+await assert.rejects(()=>call("SELECT salvar_integrante_diaconato($1,$2,'Obreiro','',true)",[cid,bday]),/cadastro de membros/);
+await asMember(pid); await db.exec("SET test.denied='diaconato.visualizar'");
+assert.equal((await call('SELECT diaconato_acesso($1,true) v',[cid])).v,false);
+assert.equal((await call('SELECT diaconato_acesso($1) v',[cid])).v,false);
+await assert.rejects(()=>call("SELECT salvar_escala_diaconato($1,2,'rascunho','','[]')",[event]),/Sem permissão/);
+assert.equal((await call('SELECT meus_grupos_portal() v')).v.diaconato,null); // cadastro inativo sai da equipe
+await asMember(pid2); assert.equal((await call('SELECT meus_grupos_portal() v')).v.diaconato.classificacao,'Diácono'); await asMember(pid); await db.exec("SET test.denied='diaconato.visualizar'");
+// Secretário(a) do departamento: vê e edita só quem é do grupo; inclui pessoas já cadastradas.
+await db.query('INSERT INTO pessoa_departamentos(pessoa_id,departamento_id) VALUES($1,$2)',[bday,dept]);
+await asMember(pid2);
+assert.equal((await call('SELECT jsonb_array_length(membros_departamento_secretario($1)) n',[dept])).n,1);
+await call('SELECT atualizar_dados_membro_departamento($1,$2,$3)',[dept,bday,JSON.stringify({email:'bia@exemplo.com',cidade:'Hortolândia'})]);
+assert.equal((await call('SELECT email FROM pessoas WHERE id=$1',[bday])).email,'bia@exemplo.com');
+await assert.rejects(()=>call('SELECT atualizar_dados_membro_departamento($1,$2,$3)',[dept,coop,'{}']),/somente membros do seu grupo/);
+await call('SELECT adicionar_membro_departamento($1,$2)',[dept,coop]);
+assert.equal((await call('SELECT jsonb_array_length(membros_departamento_secretario($1)) n',[dept])).n,2);
+assert((await call('SELECT pessoa_visivel_para_lider($1) v',[coop])).v);
+await asMember(pid);
+await assert.rejects(()=>call('SELECT membros_departamento_secretario($1)',[dept]),/Sem permissão/);
+assert.equal((await call("SELECT jsonb_array_length(meus_grupos_portal()->'departamentos') n")).n,0);
+await db.exec("SET test.denied=''");
+assert.equal((await call("SELECT lembrar_dizimistas_do_mes('2026-12-01') n")).n,1);
+assert.equal((await call("SELECT lembrar_dizimistas_do_mes('2026-12-01') n")).n,0);
+assert.equal((await call("SELECT link_url FROM notificacoes_usuario WHERE chave_unica LIKE 'dizimistas-%'")).link_url,'/dashboard/financeiro/relatorios?dizimistas=2026-11');
 await db.query("SELECT set_config('test.pid',$1,false)",[pid]);
 await db.close();
 console.log('Banco: migrations e fluxos de diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

@@ -2,7 +2,7 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 
 // Capture only a detached report at a stable desktop width, never the app shell.
-export async function exportReport(target: string, filename: string, format: 'pdf' | 'png', landscape: boolean, width: number) {
+export async function exportReport(target: string, filename: string, format: 'pdf' | 'png' | 'jpg', landscape: boolean, width: number) {
   const source = document.getElementById(target);
   if (!source) throw new Error('O relatório ainda não está disponível.');
   const host = document.createElement('div');
@@ -39,10 +39,10 @@ export async function exportReport(target: string, filename: string, format: 'pd
       return { top: Math.floor((b.top - origin) * scale), bottom: Math.ceil((b.bottom - origin) * scale) };
     });
     const canvas = await html2canvas(clone, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: width, scrollX: 0, scrollY: 0 });
-    if (format === 'png') {
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Não foi possível gerar a imagem.')), 'image/png'));
+    if (format !== 'pdf') {
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Não foi possível gerar a imagem.')), format === 'jpg' ? 'image/jpeg' : 'image/png', 0.95));
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `${filename}.png`; a.click();
+      const a = document.createElement('a'); a.href = url; a.download = `${filename}.${format}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       return;
     }
