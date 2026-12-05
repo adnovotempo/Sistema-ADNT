@@ -1,3 +1,4 @@
+import { MemberCardSummary } from '@/components/member/MemberCardSummary';
 import { LeadershipCard } from '@/pages/member/leadership/LeadershipPages';
 import { MemberAvailability, MemberScaleAnswer, MemberScalesProvider } from '@/components/ministry/MemberScales';
 import { PageTransition } from '@/components/common/PageTransition';
@@ -5,11 +6,10 @@ import { DigitalMemberCard } from '@/components/member/DigitalMemberCard';
 import { MemberPersonalData } from '@/components/member/MemberPersonalData';
 import { criarUrlFotoPessoa } from '@/services/pessoaFotos';
 import { CoralHymnMaterials } from '@/components/coral/CoralHymnMaterials';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { MemberContributionHistory } from '@/components/member/MemberContributionHistory';
 import { MemberPrayerRequest } from '@/components/member/MemberPrayerRequest';
 import { MemberCalendar } from './MemberCalendar';
-import { getSiteContent, type SiteContent } from '@/services/siteContent';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   BellRing,
@@ -38,7 +38,6 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { PwaInstallCard } from '@/components/pwa/PwaInstallCard';
-import { PessoaAvatar } from '@/components/pessoas/PessoaAvatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -67,7 +66,6 @@ import {
 } from '@/types/member';
 import type { MemberCard } from '@/types/membership';
 import type { MemberPraiseData, PraiseSong } from '@/types/louvor';
-import { formatCongregationLabel } from '@/utils/format';
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -91,14 +89,12 @@ export function MemberPortalPage() {
   const { profile, refresh: refreshMember } = useMember();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('aba');
-  const tab = ['home', 'canal', 'contribua', 'cartao'].includes(requestedTab || '') ? requestedTab : 'home';
+  const tab = ['home', 'canal', 'contribua', 'cartao', 'dados'].includes(requestedTab || '') ? requestedTab : 'home';
   const requestedChannel = params.get('canal');
   const [channel, setChannel] = useState(requestedChannel === 'coral' || requestedChannel === 'louvor' ? requestedChannel : 'avisos');
   useEffect(() => { if (requestedChannel === 'coral' || requestedChannel === 'louvor') setChannel(requestedChannel); }, [requestedChannel]);
   const [showHistory, setShowHistory] = useState(false);
-  const [site, setSite] = useState<SiteContent | null>(null);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab]);
-  useEffect(() => { let active = true; void getSiteContent().then(data => { if (active) setSite(data); }).catch(() => undefined); return () => { active = false; }; }, []);
   const { showToast } = useToast();
   const [tipo, setTipo] = useState<ContributionKind>('dizimo');
   const [valor, setValor] = useState('');
@@ -342,26 +338,19 @@ export function MemberPortalPage() {
   return (
     <div className="container-page py-8 sm:py-10">
       <div hidden={tab !== 'home'}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <PessoaAvatar nome={profile?.pessoa.nome_completo || 'Membro'} fotoUrl={profile?.pessoa.foto_url ?? null} className="h-16 w-16 shrink-0 text-lg" />
-          <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-600">Portal do Membro</p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-surface-950">Olá, {displayName}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-surface-600">Que bom ter você por aqui.</p>
-          </div>
-        </div>
-        {profile?.pessoa.congregacao && <p className="w-fit rounded-full bg-primary-50 px-4 py-2 text-xs font-bold text-primary-800">{formatCongregationLabel(profile.pessoa.congregacao.nome_curto, profile.pessoa.congregacao.nome)}</p>}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-600">Portal do Membro</p>
+      <h1 className="mt-2 font-display text-3xl font-bold leading-[1.1] tracking-[-0.025em] text-surface-950">Bem-vindo ao Portal do Membro, {displayName}</h1>
+      <MemberCardSummary card={memberCard} loading={cardLoading} error={cardError} onRetry={() => setCardAttempt((value) => value + 1)} onOpen={() => setParams({ aba: 'cartao' })} />
+      <LeadershipCard />
+      <MemberAgendaSection events={agendaEvents.slice(0, 3)} loading={agendaLoading} />
+      <MemberCalendar congregationId={profile?.pessoa.congregacao_id} />
+      <MemberPrayerRequest />
+      <div className="mt-7"><PwaInstallCard compact allowInstall /></div>
       </div>
 
-      <LeadershipCard />
-      <section className="mt-8">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold">Notícias da igreja</h2><button type="button" onClick={() => setParams({ aba: 'canal' })} className="text-sm font-bold text-primary-700">Ver todas</button></div>
-        <p className="mt-1 text-sm text-surface-500">As publicações mais recentes da nossa comunidade.</p>
-        {noticesLoading ? <LoadingGrid /> : notices.length === 0 ? <p className="mt-4 rounded-2xl bg-white p-5 text-sm text-surface-500">As novidades e notícias dos cultos aparecerão aqui quando forem publicadas.</p> : <div className="mt-4 space-y-3">{[...notices].sort((a, b) => b.publicado_em.localeCompare(a.publicado_em)).slice(0, 3).map(notice => <Card key={notice.id} className="p-5"><p className="text-xs font-semibold text-primary-700">{dateTime.format(new Date(notice.publicado_em))}</p><h3 className="mt-2 font-bold">{notice.titulo}</h3><p className="mt-2 line-clamp-3 text-sm leading-6 text-surface-600">{notice.mensagem}</p><button type="button" onClick={() => { setChannel('avisos'); setParams({ aba: 'canal' }); }} className="mt-3 text-sm font-bold text-primary-700">Ler no Canal</button></Card>)}</div>}
-        {(site?.live_url || site?.videos.length) ? <Link to="/videos" className="mt-4 flex items-center justify-between rounded-2xl bg-surface-950 p-5 text-white"><div><p className="text-xs font-bold uppercase text-primary-300">Cultos e mensagens</p><p className="mt-1 font-bold">Acompanhe nosso canal de vídeos</p></div><ExternalLink size={20} /></Link> : null}
-      </section>
-      <Card className="mt-6 overflow-hidden">
+      {tab === 'dados' && <section className="max-w-3xl space-y-6">
+        <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary-600">Portal do Membro</p><h1 className="mt-2 font-display text-3xl font-bold tracking-[-0.025em] text-surface-950">Meus dados</h1><p className="mt-2 text-sm text-surface-600">Mantenha sua foto e seus dados atualizados para a secretaria.</p></div>
+      <Card className="overflow-hidden">
         <dl className="grid gap-3 border-b border-surface-100 p-5 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-surface-500">Nome completo</dt><dd className="mt-1 font-semibold">{profile?.pessoa.nome_completo}</dd></div>
           <div><dt className="text-xs text-surface-500">Contato</dt><dd className="mt-1 break-words font-semibold">{profile?.pessoa.email || profile?.pessoa.telefone || 'Não informado'}</dd></div>
@@ -369,16 +358,8 @@ export function MemberPortalPage() {
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><UserRound size={21} /></span><div><h2 className="font-extrabold text-surface-950">Meu perfil</h2><p className="mt-1 text-xs text-surface-500">Você pode editar somente sua foto e seu apelido. As mudanças atualizam o cadastro da secretaria.</p></div></div><Button variant="outline" onClick={() => { setProfileEditing((current) => !current); setProfileError(''); }} disabled={profileSaving}>{profileEditing ? 'Fechar edição' : 'Editar foto e apelido'}</Button></div>
         {profileEditing && <div className="border-t border-surface-100 bg-surface-50 p-5 sm:p-6"><div className="grid gap-5 md:grid-cols-[160px_1fr]"><div><label htmlFor="foto_perfil_membro" className="flex h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary-200 bg-white text-center text-primary-700 transition hover:border-primary-400 hover:bg-primary-50"><ImagePlus size={25} /><span className="mt-2 text-xs font-bold">{profilePhotoFile ? 'Foto preparada' : 'Selecionar nova foto'}</span></label><input id="foto_perfil_membro" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void handleProfilePhoto(event.target.files?.[0]); event.currentTarget.value = ''; }} /></div><div className="grid content-start gap-4"><Input label="Nome completo" value={profile?.pessoa.nome_completo ?? ''} disabled /><Input label="Apelido / nome preferencial" value={preferredName} onChange={(event) => setPreferredName(event.target.value)} maxLength={80} placeholder="Como você prefere ser chamado(a)" />{profilePhotoFile && <p className="text-xs font-semibold text-success-700">Nova foto pronta para ser salva: {profilePhotoFile.name}</p>}{profileError && <p className="text-xs font-semibold text-error-700">{profileError}</p>}<div><Button onClick={() => void saveProfile()} loading={profileSaving}><ImagePlus size={16} />Salvar alterações</Button></div></div></div></div>}
       </Card>
-
-      {<Link to="/membro?aba=cartao" className="mt-6 block rounded-2xl bg-surface-950 p-5 font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700">
-        <span className="flex items-center gap-3"><WalletCards size={22} /> Visualizar meu cartão de membro</span>
-      </Link>}
-      {profile && <MemberPersonalData person={profile.pessoa} refresh={refreshMember} />}
-      <MemberAgendaSection events={agendaEvents.slice(0, 3)} loading={agendaLoading} />
-      <MemberCalendar congregationId={profile?.pessoa.congregacao_id} />
-      <MemberPrayerRequest />
-      <div className="mt-7"><PwaInstallCard compact allowInstall /></div>
-      </div>
+        {profile && <MemberPersonalData person={profile.pessoa} refresh={refreshMember} />}
+      </section>}
 
       {tab === 'cartao' && <section>
         <h1 className="text-2xl font-extrabold">Cartão de membro</h1>

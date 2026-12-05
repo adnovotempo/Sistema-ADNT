@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { HeartHandshake, LogOut } from 'lucide-react';
+import { HeartHandshake } from 'lucide-react';
+import { MemberProfileMenu } from '@/components/member/MemberProfileMenu';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { MemberBottomNavigation } from '@/components/layout/MemberBottomNavigation';
 import { NotificationBell } from '@/components/layout/NotificationBell';
@@ -16,7 +17,6 @@ export function MemberLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const displayName = profile?.pessoa.nome_preferencial || profile?.pessoa.nome_completo || 'Membro';
-  const initial = displayName.trim().charAt(0).toUpperCase() || 'M';
   const standalone = isStandaloneDisplay();
 
   // Só com o membro autenticado no portal a página passa a ser instalável.
@@ -40,11 +40,7 @@ export function MemberLayout() {
           </Link>
           <div className="flex items-center gap-1.5 sm:gap-3">
             <NotificationBell />
-            <div className="hidden items-center gap-2.5 rounded-full border border-surface-200 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-surface-700 shadow-soft sm:flex">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-xs font-bold text-white">{initial}</span>
-              <span className="max-w-[160px] truncate">{displayName}</span>
-            </div>
-            <button type="button" onClick={() => void handleLogout()} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-surface-600 transition hover:bg-surface-100 hover:text-surface-950 active:scale-95"><LogOut size={17} /><span className="hidden sm:inline">Sair</span></button>
+            <MemberProfileMenu name={displayName} fullName={profile?.pessoa.nome_completo ?? displayName} photo={profile?.pessoa.foto_url ?? null} onLogout={() => void handleLogout()} />
           </div>
         </div>
       </header>
