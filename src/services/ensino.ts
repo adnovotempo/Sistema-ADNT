@@ -13,7 +13,7 @@ import type {
 } from '@/types/ensino';
 
 const TEACHING_CLASS_SELECT = `
-  id, congregacao_id, departamento_id, professor_pessoa_id, nome, tipo,
+  id, congregacao_id, departamento_id, professor_pessoa_id, secretario_pessoa_id, nome, tipo,
   descricao, local, dia_semana, horario, data_inicio, data_fim, status,
   created_at, updated_at, ordem,
   congregacao:congregacoes(id, nome, nome_curto),

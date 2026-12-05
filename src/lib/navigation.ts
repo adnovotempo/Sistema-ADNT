@@ -32,7 +32,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  id: 'igreja' | 'grupos' | 'lideranca' | 'ensino' | 'administrativo';
+  id: 'igreja' | 'grupos' | 'ensino' | 'administrativo';
   label: string;
   icon: LucideIcon;
 }
@@ -40,7 +40,6 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   { id: 'igreja', label: 'Igreja', icon: Church },
   { id: 'grupos', label: 'Grupos', icon: Folder },
-  { id: 'lideranca', label: 'Liderança', icon: HandHeart },
   { id: 'ensino', label: 'Ensino', icon: GraduationCap },
   { id: 'administrativo', label: 'Administrativo', icon: Building2 },
 ];
@@ -98,7 +97,7 @@ export const NAV_ITEMS: NavItem[] = [
     enabled: true,
     locked: false,
   },
-  { label: 'Diaconato', group: 'lideranca', icon: HandHeart, path: '/dashboard/diaconato', requiredPermission: 'diaconato.visualizar', enabled: true, locked: false },
+  { label: 'Diaconato', group: 'grupos', icon: HandHeart, path: '/dashboard/diaconato', requiredPermission: 'diaconato.visualizar', enabled: true, locked: false },
   {
     label: 'Pré-cadastros',
     group: 'igreja',

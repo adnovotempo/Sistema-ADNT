@@ -108,7 +108,7 @@ await db.query("UPDATE pessoas SET data_nascimento='1980-09-10' WHERE id=$1",[pi
 assert.equal(await notify('2027-09-10'),1); // o secretário não é avisado do próprio aniversário
 assert(leapPerson);
 // Escalas do Louvor e do Coral.
-for(const module of ['louvor','coral']) await db.exec('ALTER TABLE '+module+'_ensaios ADD COLUMN titulo text,ADD COLUMN fim timestamptz,ADD COLUMN local text,ADD COLUMN observacoes text; CREATE UNIQUE INDEX ON '+module+'_escalas(ensaio_id,pessoa_id,funcao); CREATE TABLE '+module+'_integrantes(congregacao_id uuid,pessoa_id uuid,ativo boolean DEFAULT true)');
+for(const module of ['louvor','coral']) await db.exec('ALTER TABLE '+module+'_ensaios ADD COLUMN titulo text,ADD COLUMN fim timestamptz,ADD COLUMN local text,ADD COLUMN observacoes text; CREATE UNIQUE INDEX ON '+module+'_escalas(ensaio_id,pessoa_id,funcao); CREATE TABLE '+module+'_integrantes(congregacao_id uuid,pessoa_id uuid,ativo boolean DEFAULT true,funcao text DEFAULT \'Integrante\')');
 await db.exec('ALTER TABLE notificacoes_usuario ADD COLUMN IF NOT EXISTS lida_em timestamptz,ADD COLUMN IF NOT EXISTS push_enviado_em timestamptz,ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(); CREATE TABLE louvor_repertorio(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),congregacao_id uuid,titulo text); CREATE TABLE coral_hinos(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),congregacao_id uuid,titulo text); CREATE TABLE louvor_ensaio_repertorio(ensaio_id uuid,repertorio_id uuid,ordem integer); CREATE TABLE coral_ensaio_hinos(ensaio_id uuid,hino_id uuid,ordem integer); CREATE TABLE coral_configuracoes(congregacao_id uuid PRIMARY KEY,maestro_id uuid); GRANT ALL ON coral_configuracoes TO authenticated;');
 for(const [fn,table] of [['praise','louvor'],['coral','coral']]) await db.exec("CREATE FUNCTION is_current_member_in_"+fn+"(c uuid) RETURNS boolean LANGUAGE sql STABLE AS 'SELECT EXISTS(SELECT 1 FROM public."+table+"_integrantes WHERE congregacao_id=c AND pessoa_id=public.get_current_member_person_id())'");
 await db.exec(readFileSync(new URL('../supabase/migrations/20261202230000_escalas_louvor_coral.sql',import.meta.url),'utf8').replace('CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;',''));
@@ -148,5 +148,45 @@ await db.exec('SET ROLE authenticated');
 await assert.rejects(()=>db.query('UPDATE coral_configuracoes SET maestro_id=NULL'),/permission denied/);
 await assert.rejects(()=>db.query('SELECT * FROM ministerio_escalas_interna'),/permission denied/);
 await db.exec('RESET ROLE');
+// Liderança pelo Portal: cada líder gerencia só o próprio grupo.
+await db.exec("ALTER TABLE ensino_turmas ADD COLUMN professor_pessoa_id uuid,ADD COLUMN nome text,ADD COLUMN status text DEFAULT 'ativa'; ALTER TABLE ensino_matriculas ADD COLUMN pessoa_id uuid; ALTER TABLE departamentos ADD COLUMN nome text; CREATE TABLE comunicados(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),congregacao_id uuid,departamento_id uuid,grupo_id uuid,titulo text,mensagem text,tipo text,publico_alvo text,publicado_em timestamptz,expira_em timestamptz,fixado boolean,ativo boolean,link_url text,link_rotulo text,criado_por uuid,atualizado_por uuid); CREATE TABLE fila_comunicados(id uuid); CREATE FUNCTION enfileirar_notificacoes_comunicados(p uuid) RETURNS integer LANGUAGE sql AS 'INSERT INTO fila_comunicados VALUES(p) RETURNING 1';");
+await db.exec(readFileSync(new URL('../supabase/migrations/20261204120000_lideranca_portal.sql',import.meta.url),'utf8'));
+const leader=pid2, other=pid;
+await db.query("UPDATE louvor_integrantes SET funcao='Líder' WHERE pessoa_id=$1",[leader]);
+const song=await insert('louvor_repertorio',{congregacao_id:cid,titulo:'Líder'});
+const asMember=async person=>{await db.query("SELECT set_config('test.pid',$1,false)",[person]); await db.exec("SET test.denied='louvor.gerenciar'");};
+const leaderSave=()=>call('SELECT salvar_escala_ministerio($1,$2) id',['louvor',JSON.stringify({congregacao_id:cid,tipo:'culto',titulo:'Pelo Portal',inicio:new Date(Date.now()+86400000).toISOString(),fim:null,local:'',observacoes:'',roteiro:[],pessoas:[{pessoa_id:other,funcao:'Vocal'}],musicas:[{id:song,tom:''}],proximas:[]})]);
+await asMember(leader);
+assert((await leaderSave()).id);
+assert((await call("SELECT minhas_liderancas() v")).v.some(item=>item.tipo==='louvor'));
+assert.equal((await call('SELECT lidera_coral($1) v',[cid])).v,false);
+await asMember(other);
+await assert.rejects(leaderSave,/não autorizado/);
+assert.deepEqual((await call("SELECT minhas_liderancas() v")).v,[]);
+// EBD: professor e secretário da classe.
+const turma=await insert('ensino_turmas',{congregacao_id:cid,nome:'Jovens',professor_pessoa_id:leader});
+await db.query('UPDATE ensino_turmas SET secretario_pessoa_id=$1 WHERE id=$2',[other,turma]);
+const studentUser=await insert('auth.users',{id:crypto.randomUUID()});
+const student=await insert('pessoas',{nome_completo:'Aluno',congregacao_id:cid});
+await db.query('INSERT INTO portal_membros(auth_user_id,pessoa_id) VALUES($1,$2)',[studentUser,student]);
+await db.query("INSERT INTO ensino_matriculas(turma_id,pessoa_id) VALUES($1,$2)",[turma,student]);
+for(const person of [leader,other]){ await asMember(person); assert.equal((await call('SELECT lidera_turma($1) v',[turma])).v,true); assert.equal((await call("SELECT enviar_recado_turma($1,'Aula','Tragam a Bíblia') n",[turma])).n,1); }
+await asMember(bday);
+assert.equal((await call('SELECT lidera_turma($1) v',[turma])).v,false);
+await db.exec("SET test.denied='ensino.gerenciar'");
+await assert.rejects(()=>call("SELECT enviar_recado_turma($1,'x','y')",[turma]),/não autorizado/);
+// Departamento: líder publica só para o próprio departamento.
+const dept2=await insert('departamentos',{congregacao_id:cid,nome:'Jovens'});
+await db.query("INSERT INTO departamento_lideranca(departamento_id,pessoa_id,funcao) VALUES($1,$2,'Líder')",[dept2,leader]);
+await asMember(leader);
+const notice=(await call('SELECT salvar_comunicado_departamento($1,$2) id',[dept2,JSON.stringify({titulo:'Ensaio',mensagem:'Sábado',tipo:'aviso'})])).id;
+assert.equal((await call('SELECT publico_alvo,departamento_id,criado_por FROM comunicados WHERE id=$1',[notice])).publico_alvo,'departamento');
+assert.equal((await call('SELECT count(*)::int n FROM fila_comunicados')).n,1);
+assert.equal((await db.query('SELECT * FROM comunicados_departamento_lider($1)',[dept2])).rows.length,1);
+await assert.rejects(()=>call('SELECT salvar_comunicado_departamento($1,$2)',[dept,JSON.stringify({titulo:'x',mensagem:'y'})]),/não autorizado/);
+await asMember(other);
+assert.equal((await db.query('SELECT * FROM comunicados_departamento_lider($1)',[dept2])).rows.length,0);
+await db.exec("SET test.denied=''");
+await db.query("SELECT set_config('test.pid',$1,false)",[pid]);
 await db.close();
 console.log('Banco: migrations e fluxos de diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

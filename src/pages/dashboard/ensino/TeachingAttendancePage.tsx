@@ -1,3 +1,4 @@
+import { useAreaContext } from '@/contexts/LeaderScope';
 import { PessoaAvatar } from '@/components/pessoas/PessoaAvatar';
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ClipboardCheck, Save, UserRound } from "lucide-react";
@@ -27,6 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 export function TeachingAttendancePage() {
   const { id: turmaId, aulaId } = useParams();
   const navigate = useNavigate();
+  const { ensinoBase } = useAreaContext();
   const { showToast } = useToast();
   const [lesson, setLesson] = useState<TeachingLesson | null>(null);
   const [roster, setRoster] = useState<AttendanceRosterItem[]>([]);
@@ -125,7 +127,7 @@ export function TeachingAttendancePage() {
     try {
       await saveAttendance(aulaId, payload, totals);
       showToast("Chamada salva com sucesso.", "success");
-      navigate(`/dashboard/ensino/turmas/${turmaId}`);
+      navigate(`${ensinoBase}/turmas/${turmaId}`);
     } catch {
       showToast("Não foi possível salvar a chamada.", "error");
     } finally {
@@ -148,7 +150,7 @@ export function TeachingAttendancePage() {
           <Button
             className="mt-5"
             variant="outline"
-            onClick={() => navigate("/dashboard/ensino")}
+            onClick={() => navigate(ensinoBase)}
           >
             Voltar à EBD
           </Button>
@@ -160,7 +162,7 @@ export function TeachingAttendancePage() {
     <div className="container-page py-8 sm:py-10">
       <button
         type="button"
-        onClick={() => navigate(`/dashboard/ensino/turmas/${turmaId}`)}
+        onClick={() => navigate(`${ensinoBase}/turmas/${turmaId}`)}
         className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 hover:text-primary-700"
       >
         <ArrowLeft size={17} />

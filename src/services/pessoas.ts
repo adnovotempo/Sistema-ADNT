@@ -114,16 +114,8 @@ export async function excluirPessoa(id: string): Promise<void> {
 }
 
 export async function listarPessoasParaSelecao(congregacaoId?: string): Promise<PessoaSelectOption[]> {
-  let query = supabase
-    .from('pessoas')
-    .select('id, congregacao_id, nome_completo, status')
-    .eq('status', 'ativo')
-    .order('nome_completo', { ascending: true })
-    .limit(1000);
-
-  if (congregacaoId) query = query.eq('congregacao_id', congregacaoId);
-
-  const { data, error } = await query;
+  // Também atende líderes no Portal do Membro, que veem só nome e situação.
+  const { data, error } = await supabase.rpc('listar_pessoas_selecao', { p_congregacao: congregacaoId ?? null });
   if (error) throw error;
   return (data ?? []) as PessoaSelectOption[];
 }

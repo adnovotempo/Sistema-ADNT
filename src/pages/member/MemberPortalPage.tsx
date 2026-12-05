@@ -1,3 +1,4 @@
+import { LeadershipCard } from '@/pages/member/leadership/LeadershipPages';
 import { MemberAvailability, MemberScaleAnswer, MemberScalesProvider } from '@/components/ministry/MemberScales';
 import { PageTransition } from '@/components/common/PageTransition';
 import { DigitalMemberCard } from '@/components/member/DigitalMemberCard';
@@ -353,6 +354,7 @@ export function MemberPortalPage() {
         {profile?.pessoa.congregacao && <p className="w-fit rounded-full bg-primary-50 px-4 py-2 text-xs font-bold text-primary-800">{formatCongregationLabel(profile.pessoa.congregacao.nome_curto, profile.pessoa.congregacao.nome)}</p>}
       </div>
 
+      <LeadershipCard />
       <section className="mt-8">
         <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold">Notícias da igreja</h2><button type="button" onClick={() => setParams({ aba: 'canal' })} className="text-sm font-bold text-primary-700">Ver todas</button></div>
         <p className="mt-1 text-sm text-surface-500">As publicações mais recentes da nossa comunidade.</p>

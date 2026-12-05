@@ -10,6 +10,8 @@ export interface TeachingClass {
   congregacao_id: string;
   departamento_id: string | null;
   professor_pessoa_id: string | null;
+  /** Secretário(a) da classe: faz a chamada e os relatórios pelo Portal. */
+  secretario_pessoa_id?: string | null;
   nome: string;
   tipo: TeachingClassType;
   descricao: string | null;
