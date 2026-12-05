@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { CommunicationType } from '@/types/comunicacao';
+import type { PessoaEstadoCivil } from '@/types/pessoa';
 
 export type LeadershipKind = 'louvor' | 'coral' | 'diaconato' | 'turma' | 'departamento';
 export interface Leadership { tipo: LeadershipKind; id: string; nome: string; congregacao_id: string; papel: string }
@@ -44,7 +45,7 @@ export async function saveDepartmentNotice(departmentId: string, input: Departme
 /** Membro do departamento visto pelo secretário(a): só dados de cadastro. */
 export interface GroupMemberData {
   id: string; nome_completo: string; nome_preferencial: string | null; foto_url: string | null; funcao: string | null;
-  data_nascimento: string | null; sexo: string | null; estado_civil: string | null; conjuge_convertido: boolean | null;
+  data_nascimento: string | null; sexo: string | null; estado_civil: PessoaEstadoCivil | null; conjuge_convertido: boolean | null;
   cpf: string | null; rg: string | null; telefone: string | null; whatsapp: string | null; email: string | null;
   cep: string | null; endereco: string | null; numero: string | null; bairro: string | null; cidade: string | null; estado: string | null;
   dados_nao_aplicaveis: string[];
