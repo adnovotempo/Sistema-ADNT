@@ -20,6 +20,9 @@ export interface TeachingClass {
   horario: string | null;
   data_inicio: string | null;
   data_fim: string | null;
+  /** Faixa etária para recomendar alunos na matrícula. */
+  idade_minima?: number | null;
+  idade_maxima?: number | null;
   status: TeachingClassStatus;
   created_at: string;
   updated_at: string;

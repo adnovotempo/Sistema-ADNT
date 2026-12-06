@@ -14,7 +14,7 @@ import type {
 
 const TEACHING_CLASS_SELECT = `
   id, congregacao_id, departamento_id, professor_pessoa_id, secretario_pessoa_id, nome, tipo,
-  descricao, local, dia_semana, horario, data_inicio, data_fim, status,
+  descricao, local, dia_semana, horario, data_inicio, data_fim, idade_minima, idade_maxima, status,
   created_at, updated_at, ordem,
   congregacao:congregacoes(id, nome, nome_curto),
   departamento:departamentos(id, nome),
@@ -157,4 +157,42 @@ export async function listCurrentMemberStudies(): Promise<MemberStudy[]> {
 export async function reorderTeachingClasses(congregacaoId: string, ids: string[]): Promise<void> {
   const { error } = await supabase.rpc('reordenar_classes_ebd', { p_congregacao: congregacaoId, p_ids: ids });
   if (error) throw error;
+}
+
+/** Pessoas na faixa etária da classe que ainda não estão matriculadas. */
+export interface ClassRecommendation { pessoa_id: string; nome_completo: string; idade: number | null; turma_atual: string | null }
+export async function listClassRecommendations(turmaId: string): Promise<ClassRecommendation[]> {
+  const { data, error } = await supabase.rpc('recomendacoes_turma', { p_turma: turmaId });
+  if (error) throw error;
+  return (data ?? []) as ClassRecommendation[];
+}
+
+/** Cancela a aula sem apagar o registro (feriado, evento da igreja...). */
+export async function setTeachingLessonStatus(id: string, status: 'planejada' | 'cancelada'): Promise<void> {
+  const { error } = await supabase.from('ensino_aulas').update({ status }).eq('id', id);
+  if (error) throw error;
+}
+
+export interface EbdLessonSettings { congregacao_id: string; aulas_automaticas: boolean; dia_semana: number; hora: number }
+export const DEFAULT_EBD_LESSON_SETTINGS = { aulas_automaticas: true, dia_semana: 0, hora: 8 };
+export async function getEbdLessonSettings(congregacaoId: string): Promise<EbdLessonSettings> {
+  const { data, error } = await supabase.from('ebd_configuracoes').select('congregacao_id, aulas_automaticas, dia_semana, hora').eq('congregacao_id', congregacaoId).maybeSingle();
+  if (error) throw error;
+  return (data as EbdLessonSettings | null) ?? { congregacao_id: congregacaoId, ...DEFAULT_EBD_LESSON_SETTINGS };
+}
+export async function saveEbdLessonSettings(settings: EbdLessonSettings): Promise<void> {
+  const { error } = await supabase.rpc('salvar_configuracao_aulas_ebd', { p_congregacao: settings.congregacao_id, p_automaticas: settings.aulas_automaticas, p_dia: settings.dia_semana, p_hora: settings.hora });
+  if (error) throw error;
+}
+
+/** Aula mais próxima de hoje de cada classe que a pessoa acompanha (tela inicial do app). */
+export interface EbdLessonPanelItem {
+  turma_id: string; turma_nome: string; lider: boolean;
+  aula_id: string | null; titulo: string | null; data_aula: string | null; status: 'planejada' | 'realizada' | 'cancelada' | null;
+  alunos: number; presentes: number; ofertas: number | null; visitantes: number | null;
+}
+export async function loadEbdLessonPanel(): Promise<EbdLessonPanelItem[]> {
+  const { data, error } = await supabase.rpc('aulas_ebd_painel');
+  if (error) throw error;
+  return (data ?? []) as EbdLessonPanelItem[];
 }

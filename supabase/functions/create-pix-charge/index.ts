@@ -3,8 +3,8 @@ import QRCode from 'npm:qrcode@1.5.4';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
 import { createSicrediCharge } from '../_shared/sicredi.ts';
 
-const allowedKinds = new Set(['dizimo', 'oferta', 'contribuicao']);
-const labels: Record<string, string> = { dizimo: 'Dízimo', oferta: 'Oferta', contribuicao: 'Contribuição' };
+const allowedKinds = new Set(['dizimo', 'oferta', 'contribuicao', 'loja']);
+const labels: Record<string, string> = { dizimo: 'Dízimo', oferta: 'Oferta', contribuicao: 'Contribuição', loja: 'Loja' };
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -21,9 +21,10 @@ Deno.serve(async (request) => {
   if (userError || !userData.user) return jsonResponse({ error: 'Sessão inválida.' }, 401);
 
   try {
-    const body = await request.json() as { tipo?: string; valor?: number };
-    const value = Number(body.valor);
-    if (!body.tipo || !allowedKinds.has(body.tipo) || !Number.isFinite(value) || value < 1 || value > 999999.99) {
+    const body = await request.json() as { tipo?: string; valor?: number; pedido_id?: string };
+    const isStore = body.tipo === 'loja';
+    let value = Number(body.valor);
+    if (!body.tipo || !allowedKinds.has(body.tipo) || (isStore ? typeof body.pedido_id !== 'string' : (!Number.isFinite(value) || value < 1 || value > 999999.99))) {
       return jsonResponse({ error: 'Informe um tipo e um valor válido entre R$ 1,00 e R$ 999.999,99.' }, 400);
     }
 
@@ -35,6 +36,23 @@ Deno.serve(async (request) => {
       .maybeSingle();
     const person = member?.pessoa as unknown as { id: string; nome_completo: string; nome_preferencial: string | null; congregacao_id: string; status: string } | null;
     if (memberError || !member || !person || person.status === 'inativo') return jsonResponse({ error: 'Seu acesso ao Portal do Membro não está ativo.' }, 403);
+
+    // Pedido da Loja: o valor vem do pedido salvo no banco, nunca do aplicativo.
+    let storeOrder: { id: string; numero: number } | null = null;
+    if (isStore) {
+      const { data: order } = await admin.from('loja_pedidos').select('id, numero, pessoa_id, status, total_centavos').eq('id', body.pedido_id!).maybeSingle();
+      if (!order || order.pessoa_id !== person.id) return jsonResponse({ error: 'Pedido não encontrado.' }, 404);
+      if (order.status !== 'aguardando_pagamento' || order.total_centavos < 100) return jsonResponse({ error: 'Este pedido não está aguardando pagamento.' }, 409);
+      storeOrder = { id: order.id, numero: order.numero };
+      value = order.total_centavos / 100;
+      // Reaproveita a cobrança ainda válida, para não gerar dois Pix do mesmo pedido.
+      const { data: pending } = await admin.from('contribuicoes_pix').select('*').eq('loja_pedido_id', order.id).eq('status', 'aguardando_pagamento')
+        .gt('expira_em', new Date(Date.now() + 60_000).toISOString()).not('pix_copia_cola', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (pending?.pix_copia_cola) {
+        const qrCodeDataUrl = await QRCode.toDataURL(pending.pix_copia_cola, { errorCorrectionLevel: 'M', margin: 2, width: 420 });
+        return jsonResponse({ contribution: pending, qrCodeDataUrl });
+      }
+    }
 
     const txid = crypto.randomUUID().replaceAll('-', '');
     const personName = person.nome_preferencial || person.nome_completo;
@@ -48,11 +66,12 @@ Deno.serve(async (request) => {
       valor_solicitado: roundedValue,
       txid,
       status: 'criando',
+      ...(storeOrder ? { loja_pedido_id: storeOrder.id } : {}),
     }).select('*').single();
     if (insertError || !contribution) throw new Error('Não foi possível registrar a cobrança.');
 
     try {
-      const bankCharge = await createSicrediCharge({ txid, value: roundedValue, payerName: personName, description: `${labels[body.tipo]} - AD Novo Tempo` });
+      const bankCharge = await createSicrediCharge({ txid, value: roundedValue, payerName: personName, description: storeOrder ? `Loja - pedido ${storeOrder.numero} - AD Novo Tempo` : `${labels[body.tipo]} - AD Novo Tempo` });
       const { data: updated, error: updateError } = await admin.from('contribuicoes_pix').update({
         status: 'aguardando_pagamento',
         pix_copia_cola: bankCharge.pixCopyPaste,

@@ -18,6 +18,7 @@ import {
   HandHeart,
   CreditCard,
   Music,
+  ShoppingBag,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -122,6 +123,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: GraduationCap,
     path: '/dashboard/ensino',
     requiredPermission: 'ensino.visualizar',
+    enabled: true,
+    locked: false,
+  },
+  {
+    label: 'Loja',
+    group: 'administrativo',
+    icon: ShoppingBag,
+    path: '/dashboard/loja',
+    requiredPermission: 'loja.visualizar',
     enabled: true,
     locked: false,
   },

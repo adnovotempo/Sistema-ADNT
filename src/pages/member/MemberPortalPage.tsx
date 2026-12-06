@@ -52,6 +52,7 @@ import { listMemberCommunicationNotices } from '@/services/comunicacao';
 import { listCurrentMemberCoral } from '@/services/coral';
 import { listCurrentMemberStudies } from '@/services/ensino';
 import { listCurrentMemberPraise } from '@/services/louvor';
+import { MemberStoreSection } from '@/components/member/MemberStoreSection';
 import { createPixCharge, listMemberContributions, syncPixContribution, updateOwnMemberProfile } from '@/services/memberPortal';
 import { excluirFotoPessoa, processarFotoPessoa, uploadFotoPropriaPessoa, validarFotoPessoa } from '@/services/pessoaFotos';
 import { getOwnMemberCard } from '@/services/membership';
@@ -96,7 +97,7 @@ export function MemberPortalPage() {
   // Links antigos (avisos de escala) apontavam Louvor/Coral para o Canal; agora ficam em Grupos.
   const legacyGroup = requestedTab === 'canal' && (requestedChannel === 'coral' || requestedChannel === 'louvor') ? requestedChannel : null;
   useEffect(() => { if (legacyGroup) setParams({ aba: 'grupos', grupo: legacyGroup }, { replace: true }); }, [legacyGroup, setParams]);
-  const tab = legacyGroup ? 'grupos' : ['home', 'canal', 'contribua', 'cartao', 'dados', 'grupos'].includes(requestedTab || '') ? requestedTab : 'home';
+  const tab = legacyGroup ? 'grupos' : ['home', 'canal', 'contribua', 'cartao', 'dados', 'grupos', 'loja'].includes(requestedTab || '') ? requestedTab : 'home';
   const [channel, setChannel] = useState(requestedChannel === 'estudos' ? 'estudos' : 'avisos');
   useEffect(() => { if (requestedChannel === 'estudos' || requestedChannel === 'avisos') setChannel(requestedChannel); }, [requestedChannel]);
   const [groups, setGroups] = useState<MyGroups | null>(null);
@@ -400,6 +401,8 @@ export function MemberPortalPage() {
         </div>
         ) : <EmptyPortalSection icon={<WalletCards size={28} />} title="Cartão indisponível" description="Quando a secretaria emitir seu cartão, ele aparecerá aqui." />}
       </section>}
+
+      {tab === 'loja' && profile && <MemberStoreSection personId={profile.pessoa.id} congregationId={profile.pessoa.congregacao_id} />}
 
       <div hidden={tab !== 'canal'}>
         <h1 className="text-2xl font-extrabold">Canal</h1><p className="mt-2 text-sm text-surface-500">A palavra, os avisos e a vida da sua igreja.</p>

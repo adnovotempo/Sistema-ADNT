@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCheck, Search, Sparkles, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -13,11 +13,17 @@ interface PeoplePickerProps {
   /** Resumo dos critérios, por exemplo "12 a 30 anos · Mulheres". */
   criteria?: string;
   hint?: string;
+  /** Explica de onde vêm as recomendações. */
+  recommendationNote?: string;
+  /** Texto do botão, por exemplo "no grupo" ou "na classe". */
+  target?: string;
+  /** Conteúdo extra antes da lista (campos aplicados a todos os marcados). */
+  children?: ReactNode;
   onAdd: (personIds: string[]) => Promise<void>;
 }
 
 /** Inclui várias pessoas de uma vez, com as recomendações em destaque. */
-export function PeoplePicker({ people, recommendations = [], criteria, hint, onAdd }: PeoplePickerProps) {
+export function PeoplePicker({ people, recommendations = [], criteria, hint, recommendationNote = 'Pelo sexo, idade e estado civil do cadastro, de acordo com o perfil deste departamento.', target = 'no grupo', children, onAdd }: PeoplePickerProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -37,6 +43,7 @@ export function PeoplePicker({ people, recommendations = [], criteria, hint, onA
     if (!selected.size || saving) return;
     setSaving(true);
     try { await onAdd([...selected]); setSelected(new Set()); setSearch(''); }
+    catch { /* quem chamou já avisou; mantém a seleção para tentar de novo */ }
     finally { setSaving(false); }
   };
 
@@ -51,12 +58,13 @@ export function PeoplePicker({ people, recommendations = [], criteria, hint, onA
         <p className="flex items-center gap-2 text-sm font-bold text-primary-900"><Sparkles size={16} />{recommended.length} recomendação(ões){criteria ? ` · ${criteria}` : ''}</p>
         <Button size="sm" variant="outline" onClick={selectRecommended}><CheckCheck size={15} />Marcar recomendados</Button>
       </div>
-      <p className="mt-1 text-xs text-primary-900/75">Pelo sexo, idade e estado civil do cadastro, de acordo com o perfil deste departamento.</p>
+      <p className="mt-1 text-xs text-primary-900/75">{recommendationNote}</p>
     </div>}
 
+    {children}
     <div className="mt-4"><Input label="Buscar no cadastro" name="buscar_pessoa_grupo" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Digite um nome" icon={<Search size={16} />} /></div>
     <ul className="mt-3 max-h-80 divide-y divide-surface-100 overflow-y-auto rounded-xl border border-surface-200" aria-label="Pessoas do cadastro">
-      {!list.length && <li className="p-4 text-sm text-surface-500">{people.length ? 'Ninguém encontrado com esse nome.' : 'Todas as pessoas ativas do cadastro já estão neste grupo.'}</li>}
+      {!list.length && <li className="p-4 text-sm text-surface-500">{people.length ? 'Ninguém encontrado com esse nome.' : `Todas as pessoas ativas do cadastro já estão ${target === 'no grupo' ? 'neste grupo' : target.replace(/^n/, 'nest')}.`}</li>}
       {list.map((person) => {
         const recommendation = recommendedIds.get(person.id);
         return <li key={person.id}><label className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm transition hover:bg-surface-50 ${selected.has(person.id) ? 'bg-primary-50/50' : ''}`}>
@@ -69,7 +77,7 @@ export function PeoplePicker({ people, recommendations = [], criteria, hint, onA
     </ul>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-surface-600">{selected.size ? `${selected.size} pessoa(s) marcada(s)` : 'Nenhuma pessoa marcada'}</p>
-      <Button onClick={() => void submit()} loading={saving} disabled={!selected.size}><UserPlus size={17} />Incluir {selected.size || ''} no grupo</Button>
+      <Button onClick={() => void submit()} loading={saving} disabled={!selected.size}><UserPlus size={17} />Incluir {selected.size || ''} {target}</Button>
     </div>
   </Card>;
 }

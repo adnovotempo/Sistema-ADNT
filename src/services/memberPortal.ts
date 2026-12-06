@@ -62,7 +62,7 @@ export async function listMemberContributions(): Promise<
   }
 }
 
-async function functionErrorMessage(error: unknown, fallback = "Não foi possível concluir a operação Pix."): Promise<string> {
+export async function functionErrorMessage(error: unknown, fallback = "Não foi possível concluir a operação Pix."): Promise<string> {
   if (error && typeof error === "object" && "context" in error) {
     const context = (error as { context?: Response }).context;
     if (context) {

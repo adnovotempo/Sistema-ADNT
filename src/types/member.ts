@@ -1,4 +1,4 @@
-export type ContributionKind = 'dizimo' | 'oferta' | 'contribuicao';
+export type ContributionKind = 'dizimo' | 'oferta' | 'contribuicao' | 'loja';
 export type PixContributionStatus = 'criando' | 'aguardando_pagamento' | 'pago' | 'expirado' | 'cancelado' | 'erro';
 
 export interface MemberPerson {
@@ -80,6 +80,7 @@ export const CONTRIBUTION_KIND_LABELS: Record<ContributionKind, string> = {
   dizimo: 'Dízimo',
   oferta: 'Oferta',
   contribuicao: 'Contribuição',
+  loja: 'Loja',
 };
 
 export const PIX_STATUS_LABELS: Record<PixContributionStatus, string> = {

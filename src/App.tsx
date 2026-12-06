@@ -21,7 +21,6 @@ import { MemberProtectedRoute } from '@/routes/MemberProtectedRoute';
 import { PermissionRoute } from '@/routes/PermissionRoute';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 
-import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 
 import { FamiliaDetailPage } from '@/pages/dashboard/familias/FamiliaDetailPage';
 import { FamiliaFormPage } from '@/pages/dashboard/familias/FamiliaFormPage';
@@ -47,7 +46,8 @@ import { PublicRegistrationPage } from '@/pages/public/PublicRegistrationPage';
 import { PublicVisitorRegistrationPage } from '@/pages/public/PublicVisitorRegistrationPage';
 import { PRIVATE_MEMBER_REGISTRATION_PATH } from '@/lib/publicRegistration';
 import { ROUTER_BASENAME } from '@/lib/appPaths';
-import { LeadershipClass, LeadershipDepartment, LeadershipHub, LeadershipMinistry, LeadershipDiaconato } from '@/pages/member/leadership/LeadershipPages';
+import { AdminLeadershipClass, LeadershipClass, LeadershipDepartment, LeadershipHub, LeadershipMinistry, LeadershipDiaconato } from '@/pages/member/leadership/LeadershipPages';
+import { DashboardIndex } from '@/pages/dashboard/DashboardIndex';
 import { StandaloneScopeGuard } from '@/routes/StandaloneScopeGuard';
 import { ScrollToTop } from '@/routes/ScrollToTop';
 import { StorageNotice } from '@/components/legal/StorageNotice';
@@ -121,6 +121,8 @@ const GroupDetailPage = lazy(() =>
 );
 
 const DiaconatoPage = lazy(() => import('@/pages/dashboard/diaconato/DiaconatoPage').then(module => ({ default: module.DiaconatoPage })));
+const StoreAdminPage = lazy(() => import('@/pages/dashboard/loja/StoreAdminPage').then(module => ({ default: module.StoreAdminPage })));
+const MagazineOrdersPage = lazy(() => import('@/pages/dashboard/ensino/MagazineOrdersPage').then(module => ({ default: module.MagazineOrdersPage })));
 const EbdMagazinesPage = lazy(() => import('@/pages/dashboard/ensino/EbdMagazinesPage').then(module => ({ default: module.EbdMagazinesPage })));
 
 const TeachingPage = lazy(() =>
@@ -405,8 +407,13 @@ function App() {
 
                           <Route
                             index
-                            element={<DashboardPage />}
+                            element={<DashboardIndex />}
                           />
+                          {/* App de gestão: classe da EBD de quem é professor ou secretário dela. */}
+                          <Route path="lideranca" element={<Navigate to="/dashboard" replace />} />
+                          <Route path="lideranca/turmas/:id" element={<AdminLeadershipClass />} />
+                          <Route path="lideranca/turmas/:id/aulas/:aulaId/presenca" element={<AdminLeadershipClass attendance />} />
+                          <Route path="loja" element={<PermissionRoute permission="loja.visualizar"><StoreAdminPage /></PermissionRoute>} />
 
                           {/* Pessoas */}
 
@@ -609,6 +616,7 @@ function App() {
                           {/* Ensino */}
 
                           <Route path="diaconato" element={<PermissionRoute permission="diaconato.visualizar"><DiaconatoPage /></PermissionRoute>} />
+                          <Route path="ensino/pedidos-revistas" element={<PermissionRoute permission="ensino.visualizar"><MagazineOrdersPage /></PermissionRoute>} />
                           <Route path="ensino/revistas" element={<PermissionRoute permission="ensino.visualizar"><EbdMagazinesPage /></PermissionRoute>} />
                           <Route path="ensino/relatorios" element={<PermissionRoute permission="ensino.visualizar"><EbdReportsPage /></PermissionRoute>} />
                           <Route

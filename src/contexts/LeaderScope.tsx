@@ -12,7 +12,7 @@ export const useAreaContext = () => useContext(AreaContext);
  * membro lidera. Isso só ajusta a interface: quem decide o acesso são as
  * regras do banco (lidera_louvor, lidera_coral, lidera_turma...).
  */
-export function LeaderScope({ congregation, permissions, children }: { congregation: string; permissions: string[]; children: ReactNode }) {
+export function LeaderScope({ congregation, permissions, base = '/membro/lideranca', children }: { congregation: string; permissions: string[]; base?: string; children: ReactNode }) {
   const parent = useContext(CongregationContext);
   const current = useMemo<Congregacao>(() => parent?.congregacoes.find((item) => item.id === congregation)
     ?? { id: congregation, nome: '', nome_curto: null, cidade: null, estado: null, endereco: null, ativo: true, created_at: '', updated_at: '' }, [congregation, parent?.congregacoes]);
@@ -24,7 +24,7 @@ export function LeaderScope({ congregation, permissions, children }: { congregat
     usuario: null, permissoes: [], permissaoCodes: permissions, accessStatus: 'authorized' as const,
     resolvedUserId: null, error: null, refresh: async () => undefined,
   }), [permissions]);
-  return <AreaContext.Provider value={{ ensinoBase: '/membro/lideranca', portal: true }}>
+  return <AreaContext.Provider value={{ ensinoBase: base, portal: true }}>
     <CongregationContext.Provider value={congregationValue}>
       <CurrentUserContext.Provider value={userValue}>{children}</CurrentUserContext.Provider>
     </CongregationContext.Provider>
