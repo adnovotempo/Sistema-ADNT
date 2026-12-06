@@ -351,6 +351,8 @@ function App() {
                           path="/login"
                           element={<LoginPage />}
                         />
+                        {/* Entrada do aplicativo administrativo instalado na tela de início. */}
+                        <Route path="/dashboard/entrar" element={<LoginPage />} />
 
                         {/* ======================================
                             PORTAL DO MEMBRO

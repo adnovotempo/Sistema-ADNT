@@ -85,6 +85,29 @@ export async function addDepartmentMember(departamentoId: string, pessoaId: stri
   if (error) throw error;
 }
 
+export interface DepartmentRecommendation {
+  pessoa_id: string;
+  nome_completo: string;
+  idade: number | null;
+  departamento_atual: string | null;
+}
+
+/** Pessoas que combinam com os critérios de idade, sexo e estado civil do departamento. */
+export async function listDepartmentRecommendations(departamentoId: string): Promise<DepartmentRecommendation[]> {
+  const { data, error } = await supabase.rpc('recomendacoes_departamento', { p_departamento: departamentoId });
+  if (error) throw error;
+  return (data ?? []) as DepartmentRecommendation[];
+}
+
+/** Inclui várias pessoas, uma por vez, e informa quantas não puderam entrar. */
+export async function addManyMembers(personIds: string[], add: (personId: string) => Promise<void>): Promise<{ added: number; failed: number }> {
+  let added = 0;
+  for (const personId of personIds) {
+    try { await add(personId); added += 1; } catch { /* conta como falha e segue */ }
+  }
+  return { added, failed: personIds.length - added };
+}
+
 export async function removeDepartmentMember(vinculoId: string): Promise<void> {
   const { error } = await supabase
     .from('pessoa_departamentos')

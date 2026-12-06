@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, Eye, Link2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Archive, ChevronLeft, ChevronRight, Copy, Eye, Link2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { ArchivePersonDialog } from '@/components/pessoas/ArchivePersonDialog';
 import { useNavigate } from 'react-router-dom';
 import { PessoaAvatar } from '@/components/pessoas/PessoaAvatar';
 import { CadastroIndicator } from '@/components/pessoas/CadastroIndicator';
@@ -40,7 +41,8 @@ export function PessoasPage() {
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [busca, setBusca] = useState('');
-  const [status, setStatus] = useState<PessoaStatus | ''>('');
+  const [status, setStatus] = useState<PessoaStatus | '' | 'arquivados'>('');
+  const [archiving, setArchiving] = useState<PessoaListItem | null>(null);
   const [congregacaoId, setCongregacaoId] = useState('');
   const [familiaId, setFamiliaId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,7 +57,8 @@ export function PessoasPage() {
     try {
       const result = await listarPessoas({
         busca,
-        status,
+        status: status === 'arquivados' ? '' : status,
+        arquivados: status === 'arquivados',
         congregacaoId: isGlobal ? congregacaoId : usuario?.congregacao_id ?? undefined,
         familiaId,
         pagina,
@@ -150,9 +153,10 @@ export function PessoasPage() {
             placeholder="Digite um nome"
             icon={<Search size={16} />}
           />
-          <Select label="Status" value={status} onChange={(event) => { setStatus(event.target.value as PessoaStatus | ''); resetPage(); }}>
+          <Select label="Status" value={status} onChange={(event) => { setStatus(event.target.value as PessoaStatus | '' | 'arquivados'); resetPage(); }}>
             <option value="">Todos</option>
             {(Object.entries(PESSOA_STATUS_LABELS) as Array<[PessoaStatus, string]>).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            <option value="arquivados">Arquivados</option>
           </Select>
           {isGlobal && (
             <Select label="Congregação" value={congregacaoId} onChange={(event) => { setCongregacaoId(event.target.value); resetPage(); }}>
@@ -196,7 +200,7 @@ export function PessoasPage() {
                       <td className="px-5 py-4 text-surface-700">{pessoa.familia?.nome ?? '—'}</td>
                       <td className="px-5 py-4 text-surface-700">{pessoa.whatsapp || pessoa.telefone || '—'}</td>
                       <td className="px-5 py-4"><PessoaStatusBadge status={pessoa.status} /></td><td className="px-5 py-4"><CadastroIndicator pessoa={pessoa} /></td>
-                      <td className="px-5 py-4"><div className="flex justify-end gap-1"><button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-surface-100 hover:text-surface-900" aria-label={`Visualizar ${pessoa.nome_completo}`} onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}`)}><Eye size={17} /></button>{hasPermission('pessoas.editar') && <button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-primary-50 hover:text-primary-700" aria-label={`Editar ${pessoa.nome_completo}`} onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}/editar`)}><Pencil size={17} /></button>}{hasPermission('pessoas.excluir') && <button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-error-50 hover:text-error-700" aria-label={`Excluir ${pessoa.nome_completo}`} onClick={() => setSelected(pessoa)}><Trash2 size={17} /></button>}</div></td>
+                      <td className="px-5 py-4"><div className="flex justify-end gap-1"><button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-surface-100 hover:text-surface-900" aria-label={`Visualizar ${pessoa.nome_completo}`} onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}`)}><Eye size={17} /></button>{hasPermission('pessoas.editar') && <button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-primary-50 hover:text-primary-700" aria-label={`Editar ${pessoa.nome_completo}`} onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}/editar`)}><Pencil size={17} /></button>}{hasPermission('pessoas.editar') && !pessoa.arquivado_em && <button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-surface-100 hover:text-surface-900" aria-label={`Arquivar ${pessoa.nome_completo}`} title="Arquivar" onClick={() => setArchiving(pessoa)}><Archive size={17} /></button>}{hasPermission('pessoas.excluir') && <button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-error-50 hover:text-error-700" aria-label={`Excluir ${pessoa.nome_completo}`} onClick={() => setSelected(pessoa)}><Trash2 size={17} /></button>}</div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -206,7 +210,7 @@ export function PessoasPage() {
 
           <div className="mt-6 grid min-w-0 grid-cols-1 gap-4 md:hidden">
             {items.map((pessoa) => (
-              <Card key={pessoa.id} className="min-w-0 max-w-full p-4 sm:p-5"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-1 items-center gap-3"><PessoaAvatar nome={pessoa.nome_completo} fotoUrl={pessoa.foto_url} className="h-12 w-12" /><div className="min-w-0"><p className="break-words font-bold text-surface-950">{pessoa.nome_completo}</p>{pessoa.nome_preferencial && <p className="mt-1 truncate text-xs text-surface-500">{pessoa.nome_preferencial}</p>}</div></div><PessoaStatusBadge status={pessoa.status} /></div><div className="mt-4"><CadastroIndicator pessoa={pessoa} /></div><dl className="mt-4 space-y-2 text-sm"><div><dt className="text-xs font-semibold text-surface-500">Congregação</dt><dd className="mt-0.5 break-words text-surface-800">{pessoa.congregacao ? formatCongregationLabel(pessoa.congregacao.nome_curto, pessoa.congregacao.nome) : '—'}</dd></div><div><dt className="text-xs font-semibold text-surface-500">Família</dt><dd className="mt-0.5 break-words text-surface-800">{pessoa.familia?.nome ?? '—'}</dd></div></dl><div className="mt-5 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}`)}><Eye size={15} />Visualizar</Button>{hasPermission('pessoas.editar') && <Button size="sm" variant="ghost" onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}/editar`)}><Pencil size={15} />Editar</Button>}{hasPermission('pessoas.excluir') && <Button size="sm" variant="ghost" className="text-error-700" onClick={() => setSelected(pessoa)}><Trash2 size={15} />Excluir</Button>}</div></Card>
+              <Card key={pessoa.id} className="min-w-0 max-w-full p-4 sm:p-5"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-1 items-center gap-3"><PessoaAvatar nome={pessoa.nome_completo} fotoUrl={pessoa.foto_url} className="h-12 w-12" /><div className="min-w-0"><p className="break-words font-bold text-surface-950">{pessoa.nome_completo}</p>{pessoa.nome_preferencial && <p className="mt-1 truncate text-xs text-surface-500">{pessoa.nome_preferencial}</p>}</div></div><PessoaStatusBadge status={pessoa.status} /></div><div className="mt-4"><CadastroIndicator pessoa={pessoa} /></div><dl className="mt-4 space-y-2 text-sm"><div><dt className="text-xs font-semibold text-surface-500">Congregação</dt><dd className="mt-0.5 break-words text-surface-800">{pessoa.congregacao ? formatCongregationLabel(pessoa.congregacao.nome_curto, pessoa.congregacao.nome) : '—'}</dd></div><div><dt className="text-xs font-semibold text-surface-500">Família</dt><dd className="mt-0.5 break-words text-surface-800">{pessoa.familia?.nome ?? '—'}</dd></div></dl><div className="mt-5 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}`)}><Eye size={15} />Visualizar</Button>{hasPermission('pessoas.editar') && <Button size="sm" variant="ghost" onClick={() => navigate(`/dashboard/pessoas/${pessoa.id}/editar`)}><Pencil size={15} />Editar</Button>}{hasPermission('pessoas.editar') && !pessoa.arquivado_em && <Button size="sm" variant="ghost" onClick={() => setArchiving(pessoa)}><Archive size={15} />Arquivar</Button>}{hasPermission('pessoas.excluir') && <Button size="sm" variant="ghost" className="text-error-700" onClick={() => setSelected(pessoa)}><Trash2 size={15} />Excluir</Button>}</div></Card>
             ))}
           </div>
 
@@ -214,6 +218,7 @@ export function PessoasPage() {
         </>
       )}
 
+      <ArchivePersonDialog person={archiving} onClose={() => setArchiving(null)} onArchived={async () => { setArchiving(null); if (items.length === 1 && pagina > 1) setPagina((current) => current - 1); else await carregar(); }} />
       <ConfirmDialog open={Boolean(selected)} title="Excluir pessoa?" description={selected ? `O cadastro de ${selected.nome_completo} será excluído permanentemente. Esta ação não pode ser desfeita.` : ''} loading={deleting} onCancel={() => setSelected(null)} onConfirm={() => void handleDelete()} />
     </div>
   );

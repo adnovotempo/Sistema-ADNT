@@ -19,8 +19,11 @@ export function absoluteAppUrl(path: string): string {
 
 export const LOGO_URL = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
 
-/** Área instalável como aplicativo: somente o Portal do Membro. */
+/** Áreas instaláveis como aplicativo: o Portal do Membro e a área administrativa. */
 export const MEMBER_APP_PATH = '/membro';
+export const ADMIN_APP_PATH = '/dashboard';
+/** Entrada da área administrativa dentro do aplicativo instalado. */
+export const ADMIN_APP_LOGIN_PATH = '/dashboard/entrar';
 
 /** Caminho da rota atual sem o prefixo de publicação. */
 export function stripBase(pathname: string): string {
@@ -31,6 +34,33 @@ export function stripBase(pathname: string): string {
 export function isMemberAppPath(pathname: string): boolean {
   const path = stripBase(pathname);
   return path === MEMBER_APP_PATH || path.startsWith(`${MEMBER_APP_PATH}/`);
+}
+
+export function isAdminAppPath(pathname: string): boolean {
+  const path = stripBase(pathname);
+  return path === ADMIN_APP_PATH || path.startsWith(`${ADMIN_APP_PATH}/`);
+}
+
+export type InstalledApp = 'member' | 'admin';
+const APP_KIND_KEY = 'adnt-aplicativo';
+
+/**
+ * Qual aplicativo instalado abriu esta janela. É decidido pelo endereço de
+ * abertura (o start_url de cada manifesto) e guardado só nesta janela.
+ */
+export function installedAppKind(): InstalledApp {
+  try {
+    const saved = sessionStorage.getItem(APP_KIND_KEY);
+    if (saved === 'member' || saved === 'admin') return saved;
+  } catch { /* armazenamento indisponível: decide pelo endereço */ }
+  const kind: InstalledApp = isAdminAppPath(window.location.pathname) ? 'admin' : 'member';
+  try { sessionStorage.setItem(APP_KIND_KEY, kind); } catch { /* sem armazenamento */ }
+  return kind;
+}
+
+/** Página inicial do aplicativo instalado que está aberto. */
+export function installedAppHome(): string {
+  return installedAppKind() === 'admin' ? ADMIN_APP_PATH : MEMBER_APP_PATH;
 }
 
 /** Verdadeiro quando o sistema foi aberto pelo ícone da tela de início. */
@@ -45,5 +75,6 @@ export const LEGAL_PATHS = ['/privacidade', '/termos'] as const;
 
 export function isAllowedInStandalone(pathname: string): boolean {
   const path = stripBase(pathname);
-  return isMemberAppPath(pathname) || (LEGAL_PATHS as readonly string[]).includes(path);
+  if ((LEGAL_PATHS as readonly string[]).includes(path)) return true;
+  return installedAppKind() === 'admin' ? isAdminAppPath(pathname) : isMemberAppPath(pathname);
 }

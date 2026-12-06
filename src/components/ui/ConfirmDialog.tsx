@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
+import { AlertTriangle, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 interface ConfirmDialogProps {
@@ -10,6 +10,10 @@ interface ConfirmDialogProps {
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Conteúdo extra, como um campo de motivo. */
+  children?: ReactNode;
+  /** "archive" usa as cores neutras do arquivamento em vez das de exclusão. */
+  tone?: 'danger' | 'archive';
 }
 
 export function ConfirmDialog({
@@ -20,6 +24,8 @@ export function ConfirmDialog({
   loading = false,
   onConfirm,
   onCancel,
+  children,
+  tone = 'danger',
 }: ConfirmDialogProps) {
   useEffect(() => {
     if (!open) return undefined;
@@ -37,12 +43,13 @@ export function ConfirmDialog({
       if (event.target === event.currentTarget && !loading) onCancel();
     }}>
       <div role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-description" className="w-full max-w-md animate-scale-in rounded-2xl border border-surface-200 bg-white p-6 shadow-elevated">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-error-50 text-error-600"><AlertTriangle size={23} /></div>
+        {tone === 'archive' ? <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-100 text-surface-800"><Archive size={23} /></div> : <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-error-50 text-error-600"><AlertTriangle size={23} /></div>}
         <h2 id="confirm-dialog-title" className="mt-5 text-xl font-bold text-surface-950">{title}</h2>
         <p id="confirm-dialog-description" className="mt-2 text-sm leading-6 text-surface-600">{description}</p>
+        {children && <div className="mt-4">{children}</div>}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={onCancel} disabled={loading}>Cancelar</Button>
-          <Button variant="danger" loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
+          <Button variant={tone === 'archive' ? 'primary' : 'danger'} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
     </div>

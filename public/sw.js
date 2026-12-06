@@ -1,10 +1,10 @@
-const CACHE_NAME = 'adnt-app-v29-portal-membro';
+const CACHE_NAME = 'adnt-app-v30-gestao';
 // Caminhos relativos ao local do service worker: funciona na raiz (Netlify)
 // e em subpastas (GitHub Pages).
 const BASE = new URL('./', self.location.href);
 const at = (path) => new URL(path.replace(/^\/+/, ''), BASE).href;
 const INDEX = at('index.html');
-const APP_SHELL = [at('membro.webmanifest'), at('Logo_AD_Novo_Tempo_transparente.png'), at('icons/icon-192.png'), at('icons/icon-512.png')];
+const APP_SHELL = [at('membro.webmanifest'), at('admin.webmanifest'), at('Logo_AD_Novo_Tempo_transparente.png'), at('icons/icon-192.png'), at('icons/icon-512.png')];
 
 self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (event) => { event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim())); });

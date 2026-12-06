@@ -4,6 +4,7 @@ import { AccessDeniedScreen } from '@/components/common/AccessDeniedScreen';
 import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { ADMIN_APP_LOGIN_PATH, installedAppKind, isStandaloneDisplay } from '@/lib/appPaths';
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -15,7 +16,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   }
 
   if (status === 'unauthenticated' || !session) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // No aplicativo instalado, a entrada fica dentro do próprio aplicativo.
+    const loginPath = isStandaloneDisplay() && installedAppKind() === 'admin' ? ADMIN_APP_LOGIN_PATH : '/login';
+    return <Navigate to={loginPath} replace state={{ from: location.pathname }} />;
   }
 
   if (

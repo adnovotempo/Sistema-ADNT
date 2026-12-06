@@ -1,4 +1,4 @@
-import { LOGO_URL } from '@/lib/appPaths';
+import { LOGO_URL, isStandaloneDisplay } from '@/lib/appPaths';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
@@ -83,13 +83,13 @@ export function LoginPage() {
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-8">
         <div className="w-full max-w-md animate-fade-in-up">
-          <Link
+          {isStandaloneDisplay() ? <div className="mb-12" /> : <Link
             to="/"
             className="mb-12 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700"
           >
             <ArrowLeft size={16} />
             Voltar ao site
-          </Link>
+          </Link>}
           <div className="mb-9 lg:hidden">
             <img src={LOGO_URL} alt="AD Novo Tempo" className="h-12 w-auto object-contain" />
             <p className="mt-4 font-display text-xl font-extrabold text-surface-950">Acesso administrativo</p>

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AppErrorBoundary } from '@/components/common/AppErrorBoundary';
 import { EnvironmentConfigurationScreen } from '@/components/common/EnvironmentConfigurationScreen';
 import { hasSupabaseConfiguration } from '@/lib/supabase';
-import { APP_BASE, MEMBER_APP_PATH, assetUrl, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
+import { APP_BASE, assetUrl, installedAppHome, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
 import { captureInstallPrompt } from '@/lib/memberApp';
 import App from './App.tsx';
 import '@fontsource-variable/inter';
@@ -22,10 +22,10 @@ document.addEventListener('gesturechange', preventGestureZoom, { passive: false 
 
 captureInstallPrompt();
 
-// Instalações antigas na tela de início abriam o site inteiro. Em modo
-// aplicativo, somente o Portal do Membro é exibido.
+// Em modo aplicativo, cada ícone mostra só a sua área: o Portal do Membro ou
+// a área administrativa. Instalações antigas abriam o site inteiro.
 if (isStandaloneDisplay() && !isAllowedInStandalone(window.location.pathname)) {
-  window.location.replace(assetUrl(MEMBER_APP_PATH));
+  window.location.replace(assetUrl(installedAppHome()));
 }
 
 const rootElement = document.getElementById('root');

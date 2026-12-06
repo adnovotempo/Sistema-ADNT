@@ -17,7 +17,7 @@ const PESSOA_SELECT = `
   endereco, numero, complemento, bairro, cidade, estado, data_cadastro,
   data_batismo, batizado_aguas, dons_musicais, instrumento_musical, cargos_eclesiasticos,
   cargos_administrativos, status, foto_url, observacoes, created_at, updated_at,
-  papel_familia,
+  papel_familia, arquivado_em, motivo_arquivamento,
   congregacao:congregacoes(id, nome, nome_curto),
   familia:familias(id, nome)
 `;
@@ -62,6 +62,7 @@ export async function listarPessoas(filters: PessoaListFilters = {}): Promise<Pe
   const busca = filters.busca?.trim().replace(/[%_]/g, '');
   if (busca) query = query.ilike('nome_completo', `%${busca}%`);
   if (filters.status) query = query.eq('status', filters.status);
+  query = filters.arquivados ? query.not('arquivado_em', 'is', null) : query.is('arquivado_em', null);
   if (filters.congregacaoId) query = query.eq('congregacao_id', filters.congregacaoId);
   if (filters.familiaId === 'sem-familia') query = query.is('familia_id', null);
   else if (filters.familiaId) query = query.eq('familia_id', filters.familiaId);
@@ -110,6 +111,18 @@ export async function atualizarPessoa(id: string, input: PessoaUpdateInput): Pro
 
 export async function excluirPessoa(id: string): Promise<void> {
   const { error } = await supabase.from('pessoas').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Arquiva o cadastro: fica inativo e fora das listas, sem excluir nada. */
+export async function arquivarPessoa(id: string, motivo?: string): Promise<void> {
+  const { error } = await supabase.rpc('arquivar_pessoa', { p_pessoa: id, p_motivo: motivo?.trim() || null });
+  if (error) throw error;
+}
+
+/** Desarquiva: a pessoa volta com a situação que tinha antes. */
+export async function desarquivarPessoa(id: string): Promise<void> {
+  const { error } = await supabase.rpc('desarquivar_pessoa', { p_pessoa: id });
   if (error) throw error;
 }
 

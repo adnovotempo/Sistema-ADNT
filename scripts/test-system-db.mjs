@@ -234,6 +234,47 @@ await db.exec("SET test.denied=''");
 assert.equal((await call("SELECT lembrar_dizimistas_do_mes('2026-12-01') n")).n,1);
 assert.equal((await call("SELECT lembrar_dizimistas_do_mes('2026-12-01') n")).n,0);
 assert.equal((await call("SELECT link_url FROM notificacoes_usuario WHERE chave_unica LIKE 'dizimistas-%'")).link_url,'/dashboard/financeiro/relatorios?dizimistas=2026-11');
+// Arquivo de cadastros, aniversário para a Secretaria Local e recomendações por critério.
+await db.exec("CREATE TYPE public.person_status AS ENUM ('ativo','inativo','transferido','falecido'); ALTER TABLE departamentos ADD COLUMN IF NOT EXISTS nome text, ADD COLUMN IF NOT EXISTS criterio_sexo text NOT NULL DEFAULT 'todos', ADD COLUMN IF NOT EXISTS criterio_estado_civil text NOT NULL DEFAULT 'todos'; SET test.denied='';");
+await db.query("SELECT set_config('test.uid',$1,false),set_config('test.pid',$2,false)",[admin,pid]);
+await db.exec(readFileSync(new URL('../supabase/migrations/20261206120000_arquivo_aniversario_recomendacoes.sql',import.meta.url),'utf8'));
+await call("SELECT arquivar_pessoa($1,' Mudou de cidade ')",[coop]);
+assert.deepEqual({...(await call('SELECT status,status_antes_arquivo,motivo_arquivamento,arquivado_por FROM pessoas WHERE id=$1',[coop]))},{status:'inativo',status_antes_arquivo:'ativo',motivo_arquivamento:'Mudou de cidade',arquivado_por:admin});
+await assert.rejects(()=>call('SELECT arquivar_pessoa($1)',[coop]),/já arquivado/);
+await call('SELECT desarquivar_pessoa($1)',[coop]);
+assert.deepEqual({...(await call('SELECT status,arquivado_em,status_antes_arquivo FROM pessoas WHERE id=$1',[coop]))},{status:'ativo',arquivado_em:null,status_antes_arquivo:null});
+await assert.rejects(()=>call('SELECT desarquivar_pessoa($1)',[coop]),/não está arquivado/);
+const moved=await insert('pessoas',{nome_completo:'Transferido',congregacao_id:cid,status:'transferido'});
+await call('SELECT arquivar_pessoa($1)',[moved]); await call('SELECT desarquivar_pessoa($1)',[moved]);
+assert.equal((await call('SELECT status FROM pessoas WHERE id=$1',[moved])).status,'transferido'); // volta como estava
+await db.exec("SET test.denied='pessoas.editar'");
+await assert.rejects(()=>call('SELECT arquivar_pessoa($1)',[coop]),/Permissão insuficiente/);
+await db.exec("SET test.denied=''");
+const localUser=await insert('auth.users',{id:crypto.randomUUID()}), otherLocal=await insert('auth.users',{id:crypto.randomUUID()});
+await db.query("INSERT INTO usuarios_sistema(id,role,scope,congregacao_id) VALUES($1,'secretaria_congregacao','congregation',$2),($3,'secretaria_congregacao','congregation',$4)",[localUser,cid,otherLocal,otherCid]);
+await db.query("UPDATE pessoas SET data_nascimento='1990-06-15' WHERE id=$1",[bday]); // o teste do secretário enviou o formulário parcial
+assert.equal(await notify('2028-06-15'),4); // Geral, Local, secretário do departamento e do grupo
+const links=Object.fromEntries((await db.query("SELECT auth_user_id,link_url FROM notificacoes_usuario WHERE chave_unica LIKE 'aniversario-%-2028-06-15-%'")).rows.map(r=>[r.auth_user_id,r.link_url]));
+assert.equal(links[localUser],'/dashboard/pessoas/'+bday); assert.equal(links[admin],'/dashboard/pessoas/'+bday);
+assert.equal(links[otherLocal],undefined); // outra congregação não é avisada
+const yearsAgo=n=>{const d=new Date();d.setFullYear(d.getFullYear()-n);return d.toISOString().slice(0,10);};
+const rita=await insert('pessoas',{nome_completo:'Rita jovem',congregacao_id:cid,sexo:'feminino',estado_civil:'nao_casado',data_nascimento:yearsAgo(20)});
+await insert('pessoas',{nome_completo:'Rafael jovem',congregacao_id:cid,sexo:'masculino',estado_civil:'nao_casado',data_nascimento:yearsAgo(20)});
+await insert('pessoas',{nome_completo:'Dona Lurdes',congregacao_id:cid,sexo:'feminino',estado_civil:'casado',data_nascimento:yearsAgo(70)});
+await insert('pessoas',{nome_completo:'Sem nascimento',congregacao_id:cid,sexo:'feminino'});
+await db.query("UPDATE departamentos SET criterio_sexo='feminino' WHERE id=$1",[dept]);
+const recommended=async()=>(await db.query('SELECT * FROM recomendacoes_departamento($1)',[dept])).rows;
+assert.deepEqual((await recommended()).map(r=>[r.pessoa_id,r.idade]),[[rita,20]]);
+await db.query("UPDATE departamentos SET criterio_estado_civil='casado_ou_viuvo' WHERE id=$1",[dept]);
+assert.equal((await recommended()).length,0);
+await db.query("UPDATE departamentos SET idade_minima=null,idade_maxima=null,criterio_sexo='todos',criterio_estado_civil='todos' WHERE id=$1",[dept]);
+assert.equal((await recommended()).length,0); // sem critério, sem recomendação
+await db.query("UPDATE departamentos SET idade_minima=12,idade_maxima=30 WHERE id=$1",[dept]);
+await asMember(pid2); await db.exec("SET test.denied='departamentos.gerenciar'");
+assert((await recommended()).some(r=>r.pessoa_id===rita)); // secretário do departamento também vê
+await asMember(pid); await db.exec("SET test.denied='departamentos.gerenciar'");
+await assert.rejects(()=>recommended(),/Sem permissão/);
+await db.exec("SET test.denied=''");
 await db.query("SELECT set_config('test.pid',$1,false)",[pid]);
 await db.close();
 console.log('Banco: migrations e fluxos de diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

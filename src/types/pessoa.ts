@@ -39,11 +39,14 @@ export interface Pessoa {
   foto_url: string | null;
   observacoes: string | null;
   papel_familia: PessoaPapelFamilia | null;
+  /** Preenchido quando o cadastro foi arquivado (não excluído). */
+  arquivado_em?: string | null;
+  motivo_arquivamento?: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export type PessoaCreateInput = Omit<Pessoa, 'id' | 'created_at' | 'updated_at'>;
+export type PessoaCreateInput = Omit<Pessoa, 'id' | 'created_at' | 'updated_at' | 'arquivado_em' | 'motivo_arquivamento'>;
 export type PessoaUpdateInput = Partial<PessoaCreateInput>;
 
 export interface PessoaCongregacaoResumo {
@@ -76,6 +79,8 @@ export interface PessoaListFilters {
   status?: PessoaStatus | '';
   congregacaoId?: string;
   familiaId?: string;
+  /** Lista só os cadastros arquivados. Sem isso, eles ficam de fora. */
+  arquivados?: boolean;
   pagina?: number;
   porPagina?: number;
 }

@@ -68,6 +68,13 @@ export const DEPARTMENT_SEX_LABELS: Record<DepartmentSexCriterion, string> = {
   feminino: 'Mulheres',
 };
 
+/** Resumo dos critérios do departamento, por exemplo "12 a 30 anos · Mulheres". */
+export function departmentCriteriaSummary(item: Pick<Department, 'idade_minima' | 'idade_maxima' | 'criterio_sexo' | 'criterio_estado_civil'>): string {
+  const age = item.idade_minima !== null && item.idade_maxima !== null ? `${item.idade_minima} a ${item.idade_maxima} anos`
+    : item.idade_minima !== null ? `a partir de ${item.idade_minima} anos` : item.idade_maxima !== null ? `até ${item.idade_maxima} anos` : '';
+  return [age, item.criterio_sexo !== 'todos' ? DEPARTMENT_SEX_LABELS[item.criterio_sexo] : '', item.criterio_estado_civil !== 'todos' ? DEPARTMENT_CIVIL_LABELS[item.criterio_estado_civil] : ''].filter(Boolean).join(' · ');
+}
+
 export const DEPARTMENT_CIVIL_LABELS: Record<DepartmentCivilCriterion, string> = {
   todos: 'Qualquer estado civil',
   solteiro: 'Solteiros',

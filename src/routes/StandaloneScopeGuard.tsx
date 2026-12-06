@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MEMBER_APP_PATH, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
+import { installedAppHome, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
 
 /**
  * Quando o sistema é aberto pelo ícone da tela de início, mantém a navegação
- * dentro do Portal do Membro. O site público e o painel administrativo
- * continuam disponíveis normalmente pelo navegador.
+ * dentro do aplicativo aberto: o Portal do Membro ou a área administrativa.
+ * No navegador, todo o site continua disponível normalmente.
  */
 export function StandaloneScopeGuard() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isStandaloneDisplay() && !isAllowedInStandalone(pathname)) navigate(MEMBER_APP_PATH, { replace: true });
+    if (isStandaloneDisplay() && !isAllowedInStandalone(pathname)) navigate(installedAppHome(), { replace: true });
   }, [navigate, pathname]);
 
   return null;

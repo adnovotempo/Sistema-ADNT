@@ -79,7 +79,7 @@ export function SettingsPage() {
 
     <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(330px,0.8fr)]">
       <div className="space-y-6">
-        <PwaInstallCard compact />
+        <PwaInstallCard compact allowInstall app="admin" />
         <Card className="overflow-hidden"><div className="border-b border-surface-100 bg-gradient-to-r from-primary-50 to-white p-5 sm:p-6"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-100 text-primary-700"><Building2 size={21} /></span><div><h2 className="font-display text-lg font-extrabold text-surface-950">Dados institucionais</h2><p className="text-sm text-surface-600">Informações administrativas e canais oficiais por congregação.</p></div></div></div><div className="p-5 sm:p-6">
           <Select label="Congregação" value={congregacaoAtualId ?? ''} onChange={(event) => setCongregacaoAtual(event.target.value)} disabled={!congregacoes.length}><option value="" disabled>Selecione</option>{congregacoes.map((item) => <option key={item.id} value={item.id}>{formatCongregationLabel(item.nome_curto, item.nome)}</option>)}</Select>
           {!canViewInstitution ? <div className="mt-5 rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900"><p className="font-bold">Acesso institucional restrito</p><p className="mt-1 leading-6">Solicite a permissão <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs">configuracoes.visualizar</code> para consultar estes dados.</p></div> : loading || !settings ? <div className="mt-5 h-72 animate-pulse rounded-xl bg-surface-100" /> : <div className="mt-5 grid gap-4 sm:grid-cols-2">

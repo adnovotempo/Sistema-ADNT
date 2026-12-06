@@ -1,0 +1,19 @@
+{
+  "id": "painel",
+  "name": "Gestão · AD Novo Tempo",
+  "short_name": "Gestão ADNT",
+  "description": "Área administrativa do Sistema da Igreja Evangélica Assembleia de Deus — Novo Tempo",
+  "start_url": "dashboard",
+  "scope": "dashboard",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

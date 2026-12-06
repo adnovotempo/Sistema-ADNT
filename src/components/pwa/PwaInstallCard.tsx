@@ -10,11 +10,18 @@ import { enablePushNotifications, preparePushNotifications, testPushNotification
 
 interface PwaInstallCardProps {
   compact?: boolean;
-  /** Só o Portal do Membro pode ser instalado na tela de início. */
+  /** Mostra a instalação na tela de início do aplicativo indicado. */
   allowInstall?: boolean;
+  app?: 'member' | 'admin';
 }
 
-export function PwaInstallCard({ compact = false, allowInstall = false }: PwaInstallCardProps) {
+const APP_TEXT = {
+  member: { title: 'Aplicativo do Portal do Membro', description: 'Coloque o Portal do Membro na tela de início para abrir como aplicativo, já na sua área.' },
+  admin: { title: 'Aplicativo da área administrativa', description: 'Coloque a área administrativa na tela de início como um aplicativo separado do Portal do Membro. Só aparece para quem tem acesso administrativo.' },
+} as const;
+
+export function PwaInstallCard({ compact = false, allowInstall = false, app = 'member' }: PwaInstallCardProps) {
+  const text = APP_TEXT[app];
   const { showToast } = useToast();
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -43,7 +50,7 @@ export function PwaInstallCard({ compact = false, allowInstall = false }: PwaIns
     if (!prompt) return;
     await prompt.prompt();
     const choice = await prompt.userChoice;
-    if (choice.outcome === 'accepted') showToast('Portal do Membro adicionado à tela de início.', 'success');
+    if (choice.outcome === 'accepted') showToast(app === 'admin' ? 'Área administrativa adicionada à tela de início.' : 'Portal do Membro adicionado à tela de início.', 'success');
     clearInstallPrompt();
   };
   const enable = async () => {
@@ -64,7 +71,7 @@ export function PwaInstallCard({ compact = false, allowInstall = false }: PwaIns
   };
 
   const installArea = !allowInstall ? null
-    : standalone ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-success-50 p-3 text-sm font-bold text-success-800"><CheckCircle2 size={17} />Você está usando o aplicativo do Portal do Membro.</p>
+    : standalone ? <p className="mt-5 flex items-center gap-2 rounded-xl bg-success-50 p-3 text-sm font-bold text-success-800"><CheckCircle2 size={17} />Você está usando o {app === 'admin' ? 'aplicativo da área administrativa' : 'aplicativo do Portal do Membro'}.</p>
       : prompt ? <Button className="mt-5" onClick={() => void install()}><Download size={17} />Adicionar à tela de início</Button>
         : isIos ? <ol className="mt-5 space-y-2 rounded-xl border border-primary-100 bg-white p-4 text-sm leading-6 text-surface-700">
           <li className="flex gap-3"><Share size={18} className="mt-0.5 shrink-0 text-primary-600" /><span>No Safari, toque em <strong>Compartilhar</strong>.</span></li>
@@ -76,10 +83,8 @@ export function PwaInstallCard({ compact = false, allowInstall = false }: PwaIns
     <div className="flex items-start gap-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white shadow-soft"><Smartphone size={21} /></span>
       <div>
-        <h2 className="font-display text-lg font-extrabold text-surface-950">{allowInstall ? 'Aplicativo do Portal do Membro' : 'Notificações neste aparelho'}</h2>
-        <p className="mt-1 text-sm leading-6 text-surface-600">{allowInstall
-          ? 'Coloque o Portal do Membro na tela de início para abrir como aplicativo, já na sua área.'
-          : 'Receba avisos do sistema neste navegador. A instalação na tela de início é exclusiva do Portal do Membro.'}</p>
+        <h2 className="font-display text-lg font-extrabold text-surface-950">{allowInstall ? text.title : 'Notificações neste aparelho'}</h2>
+        <p className="mt-1 text-sm leading-6 text-surface-600">{allowInstall ? text.description : 'Receba avisos do sistema neste navegador.'}</p>
       </div>
     </div>
     {installArea}
@@ -87,7 +92,7 @@ export function PwaInstallCard({ compact = false, allowInstall = false }: PwaIns
       <Button variant="outline" onClick={() => void enable()} loading={enabling || preparing} disabled={!setup || !supportsPushNotifications()}><BellRing size={17} />{enabled ? 'Notificações ativadas · ativar novamente' : 'Ativar notificações neste aparelho'}</Button>
       {preparationError && <div className="mt-3"><p role="alert" className="text-xs leading-5 text-error-700">{preparationError}</p>{supportsPushNotifications() && <Button variant="outline" size="sm" className="mt-2" onClick={() => void prepare()}>Tentar preparar novamente</Button>}</div>}
       {enabled && <Button variant="outline" className="mt-3" onClick={() => void test()} loading={testing}>Enviar notificação de teste</Button>}
-      <p className="mt-2 text-xs leading-5 text-surface-500">A permissão só é solicitada após o toque. No iPhone, notificações web exigem o Portal do Membro instalado na Tela de Início.</p>
+      <p className="mt-2 text-xs leading-5 text-surface-500">A permissão só é solicitada após o toque. No iPhone, notificações web exigem o {app === 'admin' ? 'aplicativo' : 'Portal do Membro'} instalado na Tela de Início.</p>
     </div>
   </Card>;
 }
