@@ -1,3 +1,4 @@
+import { centsFromCurrencyInput, currencyInputFromCents, formatCurrencyInput } from '@/utils/money';
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, ChevronLeft, ChevronRight, ImagePlus, PackageCheck, Pencil, Plus, ShoppingBag, Trash2, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -114,7 +115,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
   useEffect(() => { void load(); }, [load]);
 
   const startNew = () => { setEditing(null); setForm(emptyItem); setOpen(true); };
-  const startEdit = (item: StoreItem) => { setEditing(item.id); setForm({ categoria: item.categoria, nome: item.nome, descricao: item.descricao ?? '', preco: (item.preco_centavos / 100).toFixed(2).replace('.', ','), foto_path: item.foto_path, ativo: item.ativo }); setOpen(true); };
+  const startEdit = (item: StoreItem) => { setEditing(item.id); setForm({ categoria: item.categoria, nome: item.nome, descricao: item.descricao ?? '', preco: currencyInputFromCents(item.preco_centavos), foto_path: item.foto_path, ativo: item.ativo }); setOpen(true); };
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
@@ -123,7 +124,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
     finally { setUploading(false); }
   };
   const save = async () => {
-    const cents = Math.round(Number(form.preco.replace(/\./g, '').replace(',', '.')) * 100);
+    const cents = centsFromCurrencyInput(form.preco);
     if (!form.nome.trim()) { showToast('Informe o nome do item.', 'error'); return; }
     if (!Number.isFinite(cents) || cents < 0 || cents > 10000000) { showToast('Informe um preço válido.', 'error'); return; }
     setSaving(true);
@@ -145,7 +146,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <Select label="Categoria" name="loja_categoria" value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value as StoreCategory }))}>{Object.entries(STORE_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
         <Input label="Nome *" name="loja_nome" value={form.nome} maxLength={120} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} placeholder="Ex.: Bíblia de Estudo Pentecostal" />
-        <Input label="Preço (R$) *" name="loja_preco" inputMode="decimal" value={form.preco} onChange={(event) => setForm((current) => ({ ...current, preco: event.target.value }))} placeholder="Ex.: 89,90" />
+        <Input label="Preço *" name="loja_preco" inputMode="numeric" value={form.preco} onChange={(event) => setForm((current) => ({ ...current, preco: formatCurrencyInput(event.target.value) }))} placeholder="R$ 0,00" />
         <Select label="Na loja do Portal" name="loja_ativo" value={form.ativo ? 'sim' : 'nao'} onChange={(event) => setForm((current) => ({ ...current, ativo: event.target.value === 'sim' }))}><option value="sim">Sim, disponível</option><option value="nao">Não, fora da loja</option></Select>
         <div className="md:col-span-2"><Textarea label="Descrição" name="loja_descricao" rows={3} maxLength={1000} value={form.descricao} onChange={(event) => setForm((current) => ({ ...current, descricao: event.target.value }))} placeholder="Tamanho, capa, cor, versão..." /></div>
         <div className="flex items-center gap-4 md:col-span-2">

@@ -139,7 +139,9 @@ export async function magazineAction(
 export const magazineMoney = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export function parseMagazineMoney(text: string) {
-  const clean = text.trim().replace(/\s|R\$/g, "");
+  // Aceita "R$ 1.234,56" (campo formatado) e "15,00".
+  let clean = text.trim().replace(/\s|R\$/g, "");
+  if (clean.includes(",")) clean = clean.replace(/\./g, "");
   if (!/^\d+(?:[.,]\d{1,2})?$/.test(clean))
     throw new Error("Informe um valor como 15,00.");
   const n = Math.round(Number(clean.replace(",", ".")) * 100);

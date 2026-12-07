@@ -1,12 +1,15 @@
 import { GraduationCap, House, Menu, ShoppingBag, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useInstantTap } from '@/hooks/useInstantTap';
 import { ActivePill } from '@/components/ui/ActivePill';
 import { usePermissions } from '@/hooks/usePermissions';
 
 /** Abas do aplicativo instalado da área administrativa (no navegador fica o menu lateral). */
 export function AdminBottomNavigation({ onMenu }: { onMenu: () => void }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const tap = useInstantTap();
   const { hasPermission } = usePermissions();
   const tabs = [
     { id: 'inicio', label: 'Início', icon: House, to: '/dashboard', show: true },
@@ -21,9 +24,9 @@ export function AdminBottomNavigation({ onMenu }: { onMenu: () => void }) {
     <div className={`mx-auto grid max-w-xl gap-1 ${columns}`}>
       {tabs.map(({ id, label, icon: Icon, to }) => {
         const active = current === id;
-        return <Link key={id} to={to} aria-current={active ? 'page' : undefined} className={`relative isolate flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 ${active ? 'text-primary-800' : 'text-surface-500 hover:bg-surface-50'}`}>{active && <ActivePill id="admin-aba" className="rounded-2xl bg-primary-50" />}<Icon size={22} strokeWidth={active ? 2.5 : 1.7} /><span>{label}</span></Link>;
+        return <Link key={id} to={to} {...tap(() => navigate(to))} aria-current={active ? 'page' : undefined} className={`relative isolate flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700 ${active ? 'text-primary-800' : 'text-surface-500 hover:bg-surface-50'}`}>{active && <ActivePill id="admin-aba" className="rounded-2xl bg-primary-50" />}<Icon size={22} strokeWidth={active ? 2.5 : 1.7} /><span>{label}</span></Link>;
       })}
-      <button type="button" onClick={onMenu} className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-bold text-surface-500 transition hover:bg-surface-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700"><Menu size={22} strokeWidth={1.7} /><span>Menu</span></button>
+      <button type="button" onClick={onMenu} {...tap(onMenu)} className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl text-[10.5px] font-bold text-surface-500 transition hover:bg-surface-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-700"><Menu size={22} strokeWidth={1.7} /><span>Menu</span></button>
     </div>
   </motion.nav>;
 }

@@ -27,6 +27,7 @@ import {
   type MagazinePix,
 } from "@/services/ebdMagazines";
 import { magazinePixPayload } from "@/utils/magazinePix";
+import { currencyInputFromCents, formatCurrencyInput } from "@/utils/money";
 import { loadEbdReport, type EbdReportLesson } from "@/services/ebdReports";
 import { aggregateEbd, quarterBounds } from "@/utils/ebd";
 import { ReportExport } from "@/components/ui/ReportExport";
@@ -688,12 +689,12 @@ export function EbdMagazinesPage() {
                       />
                       <Input
                         name="mag-price"
-                        label="Preço unitário (R$)"
-                        inputMode="decimal"
-                        placeholder="12,00"
+                        label="Preço unitário"
+                        inputMode="numeric"
+                        placeholder="R$ 0,00"
                         required
                         value={price}
-                        onChange={(e) => setPrice(e.target.value)}
+                        onChange={(e) => setPrice(formatCurrencyInput(e.target.value))}
                       />
                       <Button type="submit" disabled={busy}>
                         {editingType
@@ -802,11 +803,7 @@ export function EbdMagazinesPage() {
                                   onClick={() => {
                                     setEditingType(t.id);
                                     setTypeName(t.nome);
-                                    setPrice(
-                                      (t.preco_centavos / 100)
-                                        .toFixed(2)
-                                        .replace(".", ","),
-                                    );
+                                    setPrice(currencyInputFromCents(t.preco_centavos));
                                     document
                                       .getElementById("mag-price")
                                       ?.focus();
@@ -912,12 +909,12 @@ export function EbdMagazinesPage() {
                       >
                         <Input
                           name="mag-payment"
-                          label="Pagamento recebido agora (R$)"
-                          inputMode="decimal"
-                          placeholder="0,00"
+                          label="Pagamento recebido agora"
+                          inputMode="numeric"
+                          placeholder="R$ 0,00"
                           required
                           value={payment}
-                          onChange={(e) => setPayment(e.target.value)}
+                          onChange={(e) => setPayment(formatCurrencyInput(e.target.value))}
                         />
                         <Button type="submit" disabled={busy}>
                           Registrar pagamento

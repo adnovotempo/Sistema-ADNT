@@ -29,7 +29,6 @@ import {
   History,
   ImagePlus,
   MapPin,
-  Megaphone,
   Music2,
   Pin,
   QrCode,
@@ -94,15 +93,13 @@ export function MemberPortalPage() {
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('aba');
   const requestedChannel = params.get('canal');
-  // Links antigos (avisos de escala) apontavam Louvor/Coral para o Canal; agora ficam em Grupos.
-  const legacyGroup = requestedTab === 'canal' && (requestedChannel === 'coral' || requestedChannel === 'louvor') ? requestedChannel : null;
-  useEffect(() => { if (legacyGroup) setParams({ aba: 'grupos', grupo: legacyGroup }, { replace: true }); }, [legacyGroup, setParams]);
-  const tab = legacyGroup ? 'grupos' : ['home', 'canal', 'contribua', 'cartao', 'dados', 'grupos', 'loja'].includes(requestedTab || '') ? requestedTab : 'home';
-  const [channel, setChannel] = useState(requestedChannel === 'estudos' ? 'estudos' : 'avisos');
-  useEffect(() => { if (requestedChannel === 'estudos' || requestedChannel === 'avisos') setChannel(requestedChannel); }, [requestedChannel]);
+  // A aba Canal saiu do portal: links antigos (escalas, estudos, avisos) agora abrem em Grupos.
+  const legacyGroup = requestedTab === 'canal' ? (requestedChannel === 'coral' || requestedChannel === 'louvor' || requestedChannel === 'estudos' ? requestedChannel : '') : null;
+  useEffect(() => { if (legacyGroup !== null) setParams(legacyGroup ? { aba: 'grupos', grupo: legacyGroup } : { aba: 'grupos' }, { replace: true }); }, [legacyGroup, setParams]);
+  const tab = legacyGroup !== null ? 'grupos' : ['home', 'contribua', 'cartao', 'dados', 'grupos', 'loja'].includes(requestedTab || '') ? requestedTab : 'home';
   const [groups, setGroups] = useState<MyGroups | null>(null);
   const [groupsLoading, setGroupsLoading] = useState(true);
-  const requestedGroup = params.get('grupo') ?? legacyGroup;
+  const requestedGroup = params.get('grupo') ?? (legacyGroup || null);
   const [group, setGroup] = useState<string | null>(requestedGroup);
   useEffect(() => { if (requestedGroup) setGroup(requestedGroup); }, [requestedGroup]);
   const [showHistory, setShowHistory] = useState(false);
@@ -265,14 +262,34 @@ export function MemberPortalPage() {
     [history],
   );
   const displayName = profile?.pessoa.nome_preferencial || profile?.pessoa.nome_completo || 'Membro';
-  const groupItems = useMemo(() => [
-    ...(praise ? [{ id: 'louvor', label: 'Louvor' }] : []), ...(coral ? [{ id: 'coral', label: 'Coral' }] : []),
-    ...(groups?.diaconato ? [{ id: 'diaconato', label: 'Diaconato' }] : []),
-    ...(groups?.departamentos ?? []).map((item) => ({ id: `dep-${item.id}`, label: item.nome })),
-  ], [praise, coral, groups]);
+  // Avisos de departamento/grupo aparecem no próprio grupo; os da igreja ficam só nas notificações.
+  const groupNotices = useMemo(() => {
+    const byName = new Map<string, MemberCommunicationNotice[]>();
+    for (const notice of notices) {
+      const name = (notice.departamento_nome || notice.grupo_nome || '').trim();
+      if (!name) continue;
+      const key = name.toLocaleLowerCase('pt-BR');
+      byName.set(key, [...(byName.get(key) ?? []), notice]);
+    }
+    return byName;
+  }, [notices]);
+  const groupItems = useMemo(() => {
+    const items = [
+      ...(praise ? [{ id: 'louvor', label: 'Louvor' }] : []), ...(coral ? [{ id: 'coral', label: 'Coral' }] : []),
+      ...(groups?.diaconato ? [{ id: 'diaconato', label: 'Diaconato' }] : []),
+      ...(groups?.departamentos ?? []).map((item) => ({ id: `dep-${item.id}`, label: item.nome })),
+      ...(studies.length ? [{ id: 'estudos', label: 'Estudos' }] : []),
+    ];
+    // Grupos com avisos para você que não têm página própria aqui.
+    const known = new Set(items.map((item) => item.label.toLocaleLowerCase('pt-BR')));
+    for (const [key, list] of groupNotices) if (!known.has(key)) items.push({ id: `avisos-${key}`, label: (list[0].departamento_nome || list[0].grupo_nome || '').trim() });
+    return items;
+  }, [praise, coral, groups, studies.length, groupNotices]);
   const currentGroup = groupItems.some((item) => item.id === group) ? group : groupItems[0]?.id ?? null;
   const currentDepartment = groups?.departamentos.find((item) => `dep-${item.id}` === currentGroup);
-  const groupsPending = groupsLoading || praiseLoading || coralLoading;
+  const currentLabel = groupItems.find((item) => item.id === currentGroup)?.label ?? '';
+  const currentNotices = groupNotices.get(currentLabel.toLocaleLowerCase('pt-BR')) ?? [];
+  const groupsPending = groupsLoading || praiseLoading || coralLoading || studiesLoading || noticesLoading;
 
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -404,22 +421,15 @@ export function MemberPortalPage() {
 
       {tab === 'loja' && profile && <MemberStoreSection personId={profile.pessoa.id} congregationId={profile.pessoa.congregacao_id} />}
 
-      <div hidden={tab !== 'canal'}>
-        <h1 className="text-2xl font-extrabold">Canal</h1><p className="mt-2 text-sm text-surface-500">A palavra, os avisos e a vida da sua igreja.</p>
-        <div aria-label="Conteúdos do Canal" className="mt-5 flex flex-wrap gap-2">{[{ id: 'avisos', label: 'Avisos' }, { id: 'estudos', label: 'Estudos' }].map(item => <button type="button" key={item.id} aria-pressed={channel === item.id} onClick={() => setChannel(item.id)} className={`rounded-full px-4 py-2.5 text-sm font-bold ${channel === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600'}`}>{item.label}</button>)}</div>
-        <PageTransition transitionKey={channel}>
-        {channel === 'avisos' && <MemberNoticesSection notices={notices} loading={noticesLoading} />}
-        {channel === 'estudos' && <MemberStudiesSection studies={studies} loading={studiesLoading} />}
-        </PageTransition>
-      </div>
-
       <div hidden={tab !== 'grupos'}>
-        <h1 className="text-2xl font-extrabold">Grupos</h1><p className="mt-2 text-sm text-surface-500">Ensaios, escalas e informações dos grupos de que você participa.</p>
+        <h1 className="text-2xl font-extrabold">Grupos</h1><p className="mt-2 text-sm text-surface-500">Avisos, ensaios, escalas e estudos dos grupos de que você participa.</p>
         {groupsPending ? <p role="status" className="py-10 text-sm text-surface-500">Carregando seus grupos...</p>
-          : !groupItems.length ? <div className="mt-6"><EmptyPortalSection icon={<Users size={28} />} title="Você ainda não participa de um grupo" description="Quando a secretaria ou a liderança incluir você no Louvor, Coral, Diaconato ou em um departamento, ele aparece aqui." /></div>
+          : !groupItems.length ? <div className="mt-6"><EmptyPortalSection icon={<Users size={28} />} title="Você ainda não participa de um grupo" description="Quando a secretaria ou a liderança incluir você no Louvor, Coral, Diaconato, em um departamento ou em uma turma de estudos, ele aparece aqui com os avisos do grupo." /></div>
           : <>
             <div aria-label="Seus grupos" className="scrollbar-none -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1">{groupItems.map(item => <button type="button" key={item.id} aria-pressed={currentGroup === item.id} onClick={() => { setGroup(item.id); setParams({ aba: 'grupos', grupo: item.id }, { replace: true }); }} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition ${currentGroup === item.id ? 'bg-primary-700 text-white' : 'border border-surface-200 bg-white text-surface-600 hover:border-surface-300'}`}>{item.label}</button>)}</div>
             <PageTransition transitionKey={currentGroup ?? 'nenhum'}>
+            {currentNotices.length > 0 && <MemberNoticesSection notices={currentNotices} />}
+            {currentGroup === 'estudos' && <MemberStudiesSection studies={studies} loading={studiesLoading} />}
             {currentGroup === 'louvor' && praise && <MemberScalesProvider key="louvor" module="louvor"><MemberPraiseSection data={praise} loading={praiseLoading} /><MemberAvailability personId={praise.integrante.pessoa_id} /></MemberScalesProvider>}
             {currentGroup === 'coral' && coral && <MemberScalesProvider key="coral" module="coral"><MemberCoralSection data={coral} loading={coralLoading} /><MemberAvailability personId={coral.integrante.pessoa_id} /></MemberScalesProvider>}
             {currentGroup === 'diaconato' && groups?.diaconato && <MemberDiaconatoGroup data={groups.diaconato} />}
@@ -464,8 +474,8 @@ function SectionTitle({ icon, eyebrow, title, description }: { icon: ReactNode; 
   return <div className="flex items-start gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-700">{icon}</span><div><p className="text-xs font-extrabold uppercase tracking-[0.14em] text-primary-600">{eyebrow}</p><h2 className="mt-1 text-2xl font-extrabold text-surface-950">{title}</h2><p className="mt-1 text-sm leading-6 text-surface-600">{description}</p></div></div>;
 }
 
-function MemberNoticesSection({ notices, loading }: { notices: MemberCommunicationNotice[]; loading: boolean }) {
-  return <section id="comunicados" className="scroll-mt-24 pt-6"><SectionTitle icon={<BellRing size={21} />} eyebrow="Comunicados" title="Informações para você" description="Avisos da sua congregação, departamentos e grupos." />{loading ? <LoadingGrid /> : notices.length === 0 ? <EmptyPortalSection icon={<Megaphone size={28} />} title="Nenhum comunicado no momento" description="Quando a igreja publicar uma informação para você, ela aparecerá aqui." /> : <div className="mt-6 grid gap-4 md:grid-cols-2">{notices.map((notice) => { const tone = notice.tipo === 'urgente' ? 'border-error-200 bg-error-50' : notice.tipo === 'celebracao' ? 'border-success-200 bg-success-50' : notice.tipo === 'aviso' ? 'border-warning-200 bg-warning-50' : 'border-primary-100 bg-primary-50/60'; return <Card key={notice.id} className={`border p-5 ${tone}`}><div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-surface-500">{notice.departamento_nome || notice.grupo_nome || notice.congregacao_nome}</p>{notice.fixado && <Pin size={16} className="fill-primary-500 text-primary-600" />}</div><h3 className="mt-2 font-extrabold text-surface-950">{notice.titulo}</h3><p className="mt-2 whitespace-pre-line text-sm leading-6 text-surface-700">{notice.mensagem}</p>{notice.link_url && <a href={notice.link_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary-700">{notice.link_rotulo || 'Abrir link'}<ExternalLink size={14} /></a>}</Card>; })}</div>}</section>;
+function MemberNoticesSection({ notices }: { notices: MemberCommunicationNotice[] }) {
+  return <section className="pt-6"><SectionTitle icon={<BellRing size={21} />} eyebrow="Avisos" title="Avisos do grupo" description="Comunicados publicados pela liderança deste grupo." /><div className="mt-6 grid gap-4 md:grid-cols-2">{notices.map((notice) => { const tone = notice.tipo === 'urgente' ? 'border-error-200 bg-error-50' : notice.tipo === 'celebracao' ? 'border-success-200 bg-success-50' : notice.tipo === 'aviso' ? 'border-warning-200 bg-warning-50' : 'border-primary-100 bg-primary-50/60'; return <Card key={notice.id} className={`border p-5 ${tone}`}><div className="flex items-start justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-surface-500">{notice.departamento_nome || notice.grupo_nome || notice.congregacao_nome}</p>{notice.fixado && <Pin size={16} className="fill-primary-500 text-primary-600" />}</div><h3 className="mt-2 font-extrabold text-surface-950">{notice.titulo}</h3><p className="mt-2 whitespace-pre-line text-sm leading-6 text-surface-700">{notice.mensagem}</p>{notice.link_url && <a href={notice.link_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary-700">{notice.link_rotulo || 'Abrir link'}<ExternalLink size={14} /></a>}</Card>; })}</div></section>;
 }
 
 function MemberAgendaSection({ events, loading }: { events: PublicAgendaEvent[]; loading: boolean }) {

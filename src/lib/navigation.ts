@@ -33,19 +33,21 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  id: 'igreja' | 'grupos' | 'ensino' | 'administrativo';
+  id: 'secretaria' | 'ministerios' | 'ensino' | 'agenda' | 'financas' | 'gestao';
   label: string;
   icon: LucideIcon;
 }
 
 export const NAV_GROUPS: NavGroup[] = [
-  { id: 'igreja', label: 'Igreja', icon: Church },
-  { id: 'grupos', label: 'Grupos', icon: Folder },
+  { id: 'secretaria', label: 'Secretaria', icon: Folder },
+  { id: 'ministerios', label: 'Ministérios', icon: Church },
   { id: 'ensino', label: 'Ensino', icon: GraduationCap },
-  { id: 'administrativo', label: 'Administrativo', icon: Building2 },
+  { id: 'agenda', label: 'Agenda e Comunicação', icon: CalendarDays },
+  { id: 'financas', label: 'Finanças', icon: Wallet },
+  { id: 'gestao', label: 'Gestão', icon: Building2 },
 ];
 
-export const NAV_ITEMS: NavItem[] = [
+const ALL_ITEMS: NavItem[] = [
   {
     label: 'Dashboard',
     icon: LayoutDashboard,
@@ -55,7 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Pessoas',
-    group: 'igreja',
+    group: 'secretaria',
     icon: Users,
     path: '/dashboard/pessoas',
     requiredPermission: 'pessoas.visualizar',
@@ -64,7 +66,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Famílias',
-    group: 'igreja',
+    group: 'secretaria',
     icon: HeartHandshake,
     path: '/dashboard/familias',
     requiredPermission: 'pessoas.visualizar',
@@ -73,7 +75,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Departamentos',
-    group: 'igreja',
+    group: 'ministerios',
     icon: Building2,
     path: '/dashboard/departamentos',
     requiredPermission: 'departamentos.visualizar',
@@ -82,7 +84,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Louvor',
-    group: 'grupos',
+    group: 'ministerios',
     icon: Music2,
     path: '/dashboard/louvor',
     requiredPermission: 'louvor.visualizar',
@@ -91,17 +93,17 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Coral',
-    group: 'grupos',
+    group: 'ministerios',
     icon: Music,
     path: '/dashboard/coral',
     requiredPermission: 'coral.visualizar',
     enabled: true,
     locked: false,
   },
-  { label: 'Diaconato', group: 'grupos', icon: HandHeart, path: '/dashboard/diaconato', requiredPermission: 'diaconato.visualizar', enabled: true, locked: false },
+  { label: 'Diaconato', group: 'ministerios', icon: HandHeart, path: '/dashboard/diaconato', requiredPermission: 'diaconato.visualizar', enabled: true, locked: false },
   {
     label: 'Pré-cadastros',
-    group: 'igreja',
+    group: 'secretaria',
     icon: ClipboardList,
     path: '/dashboard/pre-cadastros',
     requiredPermission: 'pre_cadastros.visualizar',
@@ -110,7 +112,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Cartões de membro',
-    group: 'administrativo',
+    group: 'secretaria',
     icon: CreditCard,
     path: '/dashboard/cartoes',
     requiredPermission: 'cartoes.visualizar',
@@ -128,7 +130,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Loja',
-    group: 'administrativo',
+    group: 'financas',
     icon: ShoppingBag,
     path: '/dashboard/loja',
     requiredPermission: 'loja.visualizar',
@@ -137,7 +139,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Financeiro',
-    group: 'administrativo',
+    group: 'financas',
     icon: Wallet,
     path: '/dashboard/financeiro',
     requiredPermission: 'financeiro.visualizar',
@@ -146,7 +148,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Patrimônio',
-    group: 'administrativo',
+    group: 'financas',
     icon: Archive,
     path: '/dashboard/patrimonio',
     requiredPermission: 'patrimonio.visualizar',
@@ -155,7 +157,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Agenda',
-    group: 'administrativo',
+    group: 'agenda',
     icon: CalendarDays,
     path: '/dashboard/agenda',
     requiredPermission: 'agenda.visualizar',
@@ -164,7 +166,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Comunicação',
-    group: 'grupos',
+    group: 'agenda',
     icon: Megaphone,
     path: '/dashboard/comunicacao',
     requiredPermission: 'comunicacao.visualizar',
@@ -173,7 +175,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Documentos',
-    group: 'administrativo',
+    group: 'secretaria',
     icon: FileText,
     path: '/dashboard/documentos',
     requiredPermission: 'documentos.visualizar',
@@ -182,7 +184,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Relatórios',
-    group: 'administrativo',
+    group: 'gestao',
     icon: BarChart3,
     path: '/dashboard/relatorios',
     requiredPermission: 'relatorios.visualizar',
@@ -191,10 +193,17 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     label: 'Configurações',
-    group: 'administrativo',
+    group: 'gestao',
     icon: Settings,
     path: '/dashboard/configuracoes',
     enabled: true,
     locked: false,
   },
+];
+
+/** Ordem do menu: dentro de cada seção, na ordem abaixo. */
+const ORDER = ['/dashboard', '/dashboard/pessoas', '/dashboard/familias', '/dashboard/pre-cadastros', '/dashboard/cartoes', '/dashboard/documentos', '/dashboard/departamentos', '/dashboard/louvor', '/dashboard/coral', '/dashboard/diaconato', '/dashboard/ensino', '/dashboard/agenda', '/dashboard/comunicacao', '/dashboard/financeiro', '/dashboard/loja', '/dashboard/patrimonio', '/dashboard/relatorios', '/dashboard/configuracoes'];
+export const NAV_ITEMS: NavItem[] = [
+  ...ORDER.map((path) => ALL_ITEMS.find((item) => item.path === path)).filter((item): item is NavItem => Boolean(item)),
+  ...ALL_ITEMS.filter((item) => !ORDER.includes(item.path)),
 ];

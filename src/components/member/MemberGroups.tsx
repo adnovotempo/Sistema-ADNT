@@ -45,6 +45,6 @@ export function MemberDepartmentGroup({ department }: { department: MyGroups['de
       <h2 className="font-display font-bold text-surface-950">Liderança</h2>
       <ul className="mt-3 divide-y divide-surface-100">{department.lideranca.map((person, index) => <li key={index} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span className="font-semibold text-surface-900">{person.nome}</span><span className="text-surface-500">{person.funcao}</span></li>)}</ul>
     </Card>}
-    <p className="text-xs text-surface-500">Os comunicados do departamento chegam na aba Canal e no sino de notificações.</p>
+    <p className="text-xs text-surface-500">Os avisos do departamento aparecem aqui e também no sino de notificações.</p>
   </section>;
 }
