@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePermissions } from '@/hooks/usePermissions';
-import { NAV_ITEMS } from '@/lib/navigation';
+import { NAV_ITEMS, canSeeNavItem } from '@/lib/navigation';
 import { loadEbdLessonPanel, type EbdLessonPanelItem } from '@/services/ensino';
 import { todayIsoDate } from '@/utils/date';
 
@@ -20,7 +20,7 @@ export function AdminAppHome() {
   const { usuario } = useCurrentUser();
   const { hasPermission } = usePermissions();
   const [lessons, setLessons] = useState<EbdLessonPanelItem[] | null>(null);
-  const shortcuts = useMemo(() => NAV_ITEMS.filter((item) => item.path !== '/dashboard' && item.enabled && !item.locked && (!item.requiredPermission || hasPermission(item.requiredPermission))), [hasPermission]);
+  const shortcuts = useMemo(() => NAV_ITEMS.filter((item) => item.path !== '/dashboard' && item.enabled && !item.locked && canSeeNavItem(item, hasPermission)), [hasPermission]);
   const canTeach = hasPermission('ensino.gerenciar');
 
   useEffect(() => {

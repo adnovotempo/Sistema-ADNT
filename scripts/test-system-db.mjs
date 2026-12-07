@@ -383,5 +383,48 @@ await db.exec("SET test.denied='ensino.visualizar'");
 await assert.rejects(()=>call('SELECT relatorio_cpad_revistas($1)',[quarter]),/Sem permissão/);
 await db.exec("SET test.denied=''");
 await db.query("SELECT set_config('test.pid',$1,false)",[pid]);
+// Revistas no catálogo da Loja e indicações pela regra do departamento.
+await db.exec("ALTER TABLE ensino_turmas ADD COLUMN IF NOT EXISTS departamento_id uuid; ALTER TABLE ebd_revista_tipos ADD CONSTRAINT ebd_revista_tipos_periodo_id_nome_key UNIQUE(periodo_id,nome);");
+await db.exec(readFileSync(new URL('../supabase/migrations/20261208120000_revistas_loja_indicacoes.sql',import.meta.url),'utf8'));
+const umadenot=await insert('departamentos',{congregacao_id:cid,nome:'UMADENOT',idade_minima:15});
+await db.query("UPDATE departamentos SET criterio_estado_civil='solteiro' WHERE id=$1",[umadenot]);
+const lurdes=(await call("SELECT id FROM pessoas WHERE nome_completo='Dona Lurdes'")).id;
+await db.query('INSERT INTO pessoa_departamentos(pessoa_id,departamento_id) VALUES($1,$2)',[lurdes,umadenot]);
+await db.query('UPDATE ensino_turmas SET departamento_id=$2,idade_minima=null,idade_maxima=null WHERE id=$1',[turma,umadenot]);
+const deptRecs=(await db.query('SELECT * FROM recomendacoes_turma($1)',[turma])).rows;
+assert(deptRecs.some(r=>r.pessoa_id===rita)); // 20 anos e solteira: cumpre a regra
+assert(deptRecs.some(r=>r.pessoa_id===lurdes)); // casada, mas já participa do departamento
+assert(deptRecs.every(r=>r.pessoa_id===lurdes||r.idade>=15));
+assert.equal(deptRecs.some(r=>r.pessoa_id===pedro),false); // já matriculado na classe
+const saveMagazine=(id,data)=>call('SELECT salvar_revista_loja($1,$2) v',[id,JSON.stringify(data)]);
+const youth=(await saveMagazine(null,{congregacao_id:cid,nome:'Lições Bíblicas Jovens',faixa_etaria:'jovens',tipo:'Aluno',valor_compra_centavos:1200,valor_venda_centavos:1800,turmas:[turma]})).v;
+const youthTeacher=(await saveMagazine(null,{congregacao_id:cid,nome:'Lições Bíblicas Jovens',faixa_etaria:'jovens',tipo:'Professor',valor_compra_centavos:1500,valor_venda_centavos:2200,turmas:[turma]})).v;
+await assert.rejects(()=>saveMagazine(null,{congregacao_id:cid,nome:'Lições Bíblicas Jovens',faixa_etaria:'jovens',tipo:'Aluno',valor_venda_centavos:1800}),/Já existe/);
+const synced=await call('SELECT id,nome,preco_centavos,valor_compra_centavos FROM ebd_revista_tipos WHERE periodo_id=$1 AND revista_id=$2',[quarter,youth]);
+assert.deepEqual([synced.nome,synced.preco_centavos,synced.valor_compra_centavos],['Lições Bíblicas Jovens · Aluno',1800,1200]);
+assert.equal((await call('SELECT publico FROM ebd_revista_tipo_turmas WHERE tipo_id=$1 AND turma_id=$2',[synced.id,turma])).publico,'aluno');
+assert.equal((await call('SELECT t.publico FROM ebd_revista_tipo_turmas t JOIN ebd_revista_tipos y ON y.id=t.tipo_id WHERE y.revista_id=$1',[youthTeacher])).publico,'professor');
+// Preço novo: pedidos confirmados mantêm o valor; os pendentes seguem o catálogo.
+const paidOrder=await insert('ebd_revista_pedidos',{periodo_id:quarter,tipo_id:synced.id,pessoa_id:marta,turma_id:turma,quantidade:1,preco_centavos:1800,confirmado:true});
+const openOrder=await insert('ebd_revista_pedidos',{periodo_id:quarter,tipo_id:synced.id,pessoa_id:rita,turma_id:turma,quantidade:1,preco_centavos:1800,confirmado:false});
+await saveMagazine(youth,{nome:'Lições Bíblicas Jovens',faixa_etaria:'jovens',tipo:'Aluno',valor_compra_centavos:1300,valor_venda_centavos:2000,turmas:[turma]});
+assert.equal((await call('SELECT preco_centavos FROM ebd_revista_pedidos WHERE id=$1',[paidOrder])).preco_centavos,1800);
+assert.equal((await call('SELECT preco_centavos FROM ebd_revista_pedidos WHERE id=$1',[openOrder])).preco_centavos,2000);
+assert.equal((await call('SELECT preco_centavos FROM ebd_revista_tipos WHERE id=$1',[synced.id])).preco_centavos,2000);
+assert.equal((await call('SELECT relatorio_cpad_revistas($1) v',[quarter])).v.tipos.find(t=>t.tipo_id===synced.id).valor_compra_centavos,1300);
+const catalog=(await call('SELECT listar_revistas_loja($1) v',[cid])).v;
+assert.equal(catalog.pode_editar,true); assert.equal(catalog.revistas.length,2); assert.equal(catalog.revistas[0].turmas[0].id,turma);
+// Trimestre novo recebe o catálogo sozinho.
+const nextQuarter=await insert('ebd_revista_periodos',{congregacao_id:cid,ano:2027,trimestre:2});
+assert.equal((await call('SELECT count(*)::int n FROM ebd_revista_tipos WHERE periodo_id=$1 AND revista_id IS NOT NULL',[nextQuarter])).n,2);
+// Excluir: com pedido só desativa; sem pedido sai de vez.
+assert.equal((await call('SELECT excluir_revista_loja($1) v',[youth])).v,'desativada');
+assert.equal((await call('SELECT count(*)::int n FROM ebd_revista_tipos WHERE periodo_id=$1 AND revista_id=$2',[nextQuarter,youth])).n,0);
+assert.equal((await call('SELECT count(*)::int n FROM ebd_revista_tipos WHERE id=$1',[synced.id])).n,1);
+assert.equal((await call('SELECT excluir_revista_loja($1) v',[youthTeacher])).v,'excluida');
+await db.exec("SET test.denied='ensino.gerenciar'");
+await assert.rejects(()=>saveMagazine(null,{congregacao_id:cid,nome:'Adultos',faixa_etaria:'adulto',tipo:'Aluno',valor_venda_centavos:1500}),/superintendente/);
+assert.equal((await call('SELECT listar_revistas_loja($1) v',[cid])).v.pode_editar,false);
+await db.exec("SET test.denied=''");
 await db.close();
 console.log('Banco: migrations e fluxos de EBD automática, Loja, revistas pelo Portal, diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

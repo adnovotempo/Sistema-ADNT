@@ -71,7 +71,7 @@ export async function listMagazineTypeLinks(periodId: string): Promise<MagazineT
 
 export interface CpadReport {
   periodo: { id: string; ano: number; trimestre: number; encerrado: boolean; pedidos_inicio: string | null; pedidos_fim: string | null; congregacao: string };
-  tipos: Array<{ tipo_id: string; nome: string; categoria: 'revista' | 'livro_apoio'; preco_centavos: number; quantidade: number; professor: number; aluno: number; portal: number; recebido: number }>;
+  tipos: Array<{ tipo_id: string; nome: string; categoria: 'revista' | 'livro_apoio'; preco_centavos: number; valor_compra_centavos?: number | null; quantidade: number; professor: number; aluno: number; portal: number; recebido: number }>;
   por_classe: Array<{ turma: string; tipo: string; quantidade: number }>;
   fila: Array<{ grupo_id: string; nome: string; total_centavos: number; pago_centavos: number; quitado_em: string | null; informado_em: string | null; quantidade: number }>;
 }

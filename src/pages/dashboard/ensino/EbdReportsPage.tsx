@@ -19,7 +19,8 @@ import {
 const money = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const rate = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
-export function EbdReportsPage() {
+/** Relatórios da EBD. Com embedded, aparece dentro da aba Relatórios da página da EBD. */
+export function EbdReportsPage({ embedded = false }: { embedded?: boolean }) {
   const { congregacaoAtualId, congregacoes, setCongregacaoAtual } = useEbdCongregation();
   const [mode, setMode] = useState("dia");
   const [day, setDay] = useState(isoDateToBrazilian(todayIsoDate()));
@@ -84,16 +85,16 @@ export function EbdReportsPage() {
     },
   );
   return (
-    <div className="container-page py-8 sm:py-10">
+    <div className={embedded ? "" : "container-page py-8 sm:py-10"}>
       <div className="print:hidden">
-        <Link
+        {!embedded && <Link
           to="/dashboard/ensino"
           className="text-sm font-semibold text-primary-700"
         >
           ← Voltar à EBD
-        </Link>
-        <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-extrabold">Relatórios da EBD</h1>
+        </Link>}
+        <div className={`${embedded ? "mb-6" : "my-6"} flex flex-wrap items-center justify-between gap-4`}>
+          {embedded ? <h2 className="text-xl font-bold">Relatórios da EBD</h2> : <h1 className="text-3xl font-extrabold">Relatórios da EBD</h1>}
           <ReportExport target="ebd-report" filename={`relatorio-ebd-${mode}-${start}`} landscape width={1500} disabled={loading || !!error || classes.length === 0} />
         </div>
         <Card className="mb-6 grid gap-4 p-5 sm:grid-cols-3">

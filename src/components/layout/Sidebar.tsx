@@ -4,7 +4,7 @@ import { Lock, X } from 'lucide-react';
 import { ActivePill } from '@/components/ui/ActivePill';
 import { NavLink } from 'react-router-dom';
 import { usePermissions } from '@/hooks/usePermissions';
-import { NAV_GROUPS, NAV_ITEMS, type NavItem } from '@/lib/navigation';
+import { NAV_GROUPS, NAV_ITEMS, canSeeNavItem, type NavItem } from '@/lib/navigation';
 
 interface SidebarProps {
   open: boolean;
@@ -64,7 +64,7 @@ function SectionTitle({ children }: { children: string }) {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { hasPermission } = usePermissions();
   const mainItems = NAV_ITEMS.filter((item) => !item.group);
-  const isAllowed = (item: NavItem) => !item.requiredPermission || hasPermission(item.requiredPermission);
+  const isAllowed = (item: NavItem) => canSeeNavItem(item, hasPermission);
 
   return (
     <>

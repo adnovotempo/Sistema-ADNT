@@ -1,7 +1,8 @@
 import { centsFromCurrencyInput, currencyInputFromCents, formatCurrencyInput } from '@/utils/money';
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, ImagePlus, PackageCheck, Pencil, Plus, ShoppingBag, Trash2, Wallet } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, ImagePlus, PackageCheck, Pencil, Plus, ShoppingBag, Trash2, Wallet } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { StoreTabs } from '@/components/loja/StoreTabs';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -32,13 +33,12 @@ export function StoreAdminPage() {
   const [tab, setTab] = useState<'pedidos' | 'itens'>('pedidos');
   const canManage = hasPermission('loja.gerenciar');
 
+  // Quem só cuida das revistas da EBD vai direto para o catálogo.
+  if (!hasPermission('loja.visualizar')) return <Navigate to="/dashboard/loja/revistas" replace />;
+
   return <div className="container-page py-8 sm:py-10">
+    <StoreTabs />
     <SectionHeading eyebrow="Portal do Membro" title="Loja" description="Bíblias, Harpas e outros itens pedidos pelo Portal. Quem paga primeiro é atendido primeiro." />
-    {hasPermission('ensino.visualizar') ? <Link to="/dashboard/ensino/pedidos-revistas" className="mt-6 flex items-center gap-4 rounded-2xl border border-primary-200 bg-primary-50/60 p-4 transition hover:bg-primary-50">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white"><BookOpen size={20} /></span>
-      <span className="min-w-0 flex-1"><span className="block font-display font-bold text-surface-950">Revistas da EBD</span><span className="block text-sm text-surface-600">O superintendente define as revistas, as classes e o período de pedidos. O relatório para a CPAD fica lá.</span></span>
-      <ChevronRight size={18} className="text-primary-700" />
-    </Link> : <Card className="mt-6 flex items-center gap-4 p-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-100 text-surface-600"><BookOpen size={20} /></span><p className="text-sm text-surface-600"><strong className="text-surface-900">Revistas da EBD:</strong> ficam com os superintendentes da EBD, que definem as revistas e o período de pedidos.</p></Card>}
     <SegmentedTabs className="mt-6" label="Seções da Loja" value={tab} onChange={setTab} items={[{ id: 'pedidos', label: 'Pedidos', icon: <PackageCheck size={16} /> }, { id: 'itens', label: 'Itens', icon: <ShoppingBag size={16} /> }] as const} />
     {!congregacaoAtualId ? <div className="mt-6"><EmptyState icon={ShoppingBag} title="Selecione uma congregação" description="A Loja é separada por congregação." /></div>
       : tab === 'pedidos' ? <OrdersPanel congregacaoId={congregacaoAtualId} canManage={canManage} /> : <ItemsPanel congregacaoId={congregacaoAtualId} canManage={canManage} />}

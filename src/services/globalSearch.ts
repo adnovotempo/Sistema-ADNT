@@ -1,4 +1,4 @@
-import { NAV_ITEMS } from '@/lib/navigation';
+import { NAV_ITEMS, canSeeNavItem } from '@/lib/navigation';
 import { supabase } from '@/lib/supabase';
 import type { DashboardSearchResult } from '@/types/search';
 
@@ -15,7 +15,7 @@ function hasPermission(codes: string[], code: string) {
 function navigationResults(term: string, codes: string[]): DashboardSearchResult[] {
   const normalized = term.toLocaleLowerCase('pt-BR');
   return NAV_ITEMS
-    .filter((item) => item.enabled && (!item.requiredPermission || hasPermission(codes, item.requiredPermission)))
+    .filter((item) => item.enabled && canSeeNavItem(item, (code) => hasPermission(codes, code)))
     .filter((item) => item.label.toLocaleLowerCase('pt-BR').includes(normalized))
     .map((item) => ({
       id: `nav-${item.path}`,

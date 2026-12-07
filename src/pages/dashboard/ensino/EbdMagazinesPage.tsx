@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { Link } from "react-router-dom";
+import { StoreTabs } from "@/components/loja/StoreTabs";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -27,7 +28,7 @@ import {
   type MagazinePix,
 } from "@/services/ebdMagazines";
 import { magazinePixPayload } from "@/utils/magazinePix";
-import { currencyInputFromCents, formatCurrencyInput } from "@/utils/money";
+import { formatCurrencyInput } from "@/utils/money";
 import { loadEbdReport, type EbdReportLesson } from "@/services/ebdReports";
 import { aggregateEbd, quarterBounds } from "@/utils/ebd";
 import { ReportExport } from "@/components/ui/ReportExport";
@@ -56,7 +57,9 @@ const emptyPix: MagazinePix = {
   banco: "",
   cidade: "",
 };
-export function EbdMagazinesPage() {
+/** Revistas do trimestre. Na Loja: pedidos, estoque, cobranças e Pix. Na EBD (section="alunos"): alunos e gráficos. */
+export function EbdMagazinesPage({ section = "revistas" }: { section?: "revistas" | "alunos" }) {
+  const studentsOnly = section === "alunos";
   const {
     congregacaoAtualId: cid,
     congregacoes,
@@ -68,16 +71,13 @@ export function EbdMagazinesPage() {
   const [base, setBase] = useState<Base>(emptyBase),
     [data, setData] = useState<Data>(emptyData),
     [pid, setPid] = useState("");
-  const [tab, setTab] = useState("pedidos"),
+  const [tab, setTab] = useState(studentsOnly ? "alunos" : "pedidos"),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [year, setYear] = useState(new Date().getFullYear()),
     [quarter, setQuarter] = useState(Math.floor(new Date().getMonth() / 3) + 1);
-  const [editingType, setEditingType] = useState(""),
-    [typeName, setTypeName] = useState(""),
-    [price, setPrice] = useState(""),
-    [personId, setPersonId] = useState(""),
+  const [personId, setPersonId] = useState(""),
     [classId, setClassId] = useState(""),
     [typeId, setTypeId] = useState(""),
     [quantity, setQuantity] = useState(1),
@@ -155,9 +155,6 @@ export function EbdMagazinesPage() {
     setClassId("");
     setTypeId("");
     setStockId("");
-    setEditingType("");
-    setTypeName("");
-    setPrice("");
     setResponsible("");
     setPayment("");
     void load();
@@ -287,18 +284,15 @@ export function EbdMagazinesPage() {
     </option>
   ));
   return (
-    <div className="container-page space-y-6 py-8 sm:py-10">
-      <Link
-        to="/dashboard/ensino"
-        className="inline-block text-sm font-semibold text-surface-600"
-      >
-        ← Voltar à EBD
-      </Link>
-      <SectionHeading
-        eyebrow="Escola Bíblica Dominical"
-        title="Revistas e alunos"
-        description="Organize os pedidos, as entregas e as cobranças de cada trimestre."
-      />
+    <div className={studentsOnly ? "space-y-6" : "container-page space-y-6 py-8 sm:py-10"}>
+      {!studentsOnly && <>
+        <StoreTabs />
+        <SectionHeading
+          eyebrow="Loja · Revistas da EBD"
+          title="Pedidos, entregas e cobranças"
+          description="Pedidos de cada trimestre, recebimento da CPAD, entregas, cobranças e o Pix do superintendente."
+        />
+      </>}
       <Card className="grid items-end gap-4 p-5 md:grid-cols-2">
         <Select
           name="mag-congregation"
@@ -395,7 +389,7 @@ export function EbdMagazinesPage() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {!studentsOnly && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ["Pedidos confirmados", counts.confirmed],
               [
@@ -414,8 +408,8 @@ export function EbdMagazinesPage() {
                 </p>
               </Card>
             ))}
-          </div>
-          <SegmentedTabs
+          </div>}
+          {!studentsOnly && <SegmentedTabs
             label="Controle de revistas"
             value={tab}
             onChange={setTab}
@@ -423,10 +417,9 @@ export function EbdMagazinesPage() {
               { id: "pedidos", label: "Pedidos" },
               { id: "estoque", label: "Revistas e estoque" },
               { id: "cobrancas", label: "Cobranças" },
-              { id: "alunos", label: "Alunos e gráficos" },
               { id: "pix", label: "Dados Pix" },
             ]}
-          />
+          />}
           {period.encerrado && (
             <p className="rounded-xl bg-surface-100 p-4 text-sm">
               Trimestre encerrado. Os registros permanecem disponíveis para
@@ -657,63 +650,18 @@ export function EbdMagazinesPage() {
               {editable && (
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Card className="p-5">
-                    <h2 className="font-bold">Cadastrar tipo e preço</h2>
-                    <form
-                      className="mt-4 space-y-4"
-                      onSubmit={submit(
-                        () =>
-                          void action(
-                            editingType ? "preco" : "tipo",
-                            {
-                              tipo_id: editingType,
-                              nome: typeName,
-                              preco_centavos: parseMagazineMoney(price),
-                            },
-                            () => {
-                              setEditingType("");
-                              setTypeName("");
-                              setPrice("");
-                            },
-                          ),
-                      )}
+                    <h2 className="font-bold">Revistas do trimestre</h2>
+                    <p className="mt-2 text-sm text-surface-600">
+                      As revistas vêm do catálogo da Loja: nome, tipo, classes e
+                      valor de venda. Para incluir ou mudar uma revista, use o
+                      catálogo; os trimestres abertos são atualizados sozinhos.
+                    </p>
+                    <Link
+                      to="/dashboard/loja/revistas"
+                      className="mt-4 inline-flex text-sm font-bold text-primary-700 underline"
                     >
-                      <Input
-                        disabled={!!editingType}
-                        name="mag-name"
-                        label="Tipo de revista"
-                        placeholder="Ex.: Aluno · Adultos"
-                        required
-                        maxLength={120}
-                        value={typeName}
-                        onChange={(e) => setTypeName(e.target.value)}
-                      />
-                      <Input
-                        name="mag-price"
-                        label="Preço unitário"
-                        inputMode="numeric"
-                        placeholder="R$ 0,00"
-                        required
-                        value={price}
-                        onChange={(e) => setPrice(formatCurrencyInput(e.target.value))}
-                      />
-                      <Button type="submit" disabled={busy}>
-                        {editingType
-                          ? "Salvar novo preço"
-                          : "Cadastrar revista"}
-                      </Button>
-                      {editingType && (
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setEditingType("");
-                            setTypeName("");
-                            setPrice("");
-                          }}
-                        >
-                          Cancelar edição
-                        </Button>
-                      )}
-                    </form>
+                      Abrir o catálogo de revistas
+                    </Link>
                   </Card>
                   <Card className="p-5">
                     <h2 className="font-bold">Registrar recebimento</h2>
@@ -792,26 +740,7 @@ export function EbdMagazinesPage() {
                           <td className="p-3">{t.nome}</td>
                           <td>
                             {magazineMoney(t.preco_centavos)}
-                            {editable &&
-                              !data.orders.some(
-                                (o) => o.tipo_id === t.id && o.confirmado,
-                              ) && (
-                                <button
-                                  type="button"
-                                  className="ml-2 text-xs font-bold text-primary-700 underline"
-                                  disabled={busy}
-                                  onClick={() => {
-                                    setEditingType(t.id);
-                                    setTypeName(t.nome);
-                                    setPrice(currencyInputFromCents(t.preco_centavos));
-                                    document
-                                      .getElementById("mag-price")
-                                      ?.focus();
-                                  }}
-                                >
-                                  Editar
-                                </button>
-                              )}
+                            
                           </td>
                           <td>{q}</td>
                           <td>{t.recebido}</td>

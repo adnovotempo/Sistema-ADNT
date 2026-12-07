@@ -27,6 +27,8 @@ export interface NavItem {
   icon: LucideIcon;
   path: string;
   requiredPermission?: string;
+  /** Basta uma destas permissões (substitui requiredPermission). */
+  anyOfPermissions?: string[];
   enabled: boolean;
   locked: boolean;
   group?: NavGroup['id'];
@@ -134,6 +136,8 @@ const ALL_ITEMS: NavItem[] = [
     icon: ShoppingBag,
     path: '/dashboard/loja',
     requiredPermission: 'loja.visualizar',
+    // O superintendente cuida das revistas da EBD dentro da Loja.
+    anyOfPermissions: ['loja.visualizar', 'ensino.gerenciar'],
     enabled: true,
     locked: false,
   },
@@ -207,3 +211,9 @@ export const NAV_ITEMS: NavItem[] = [
   ...ORDER.map((path) => ALL_ITEMS.find((item) => item.path === path)).filter((item): item is NavItem => Boolean(item)),
   ...ALL_ITEMS.filter((item) => !ORDER.includes(item.path)),
 ];
+
+/** Se o item do menu aparece para quem tem estas permissões. */
+export function canSeeNavItem(item: NavItem, has: (code: string) => boolean): boolean {
+  if (item.anyOfPermissions?.length) return item.anyOfPermissions.some(has);
+  return !item.requiredPermission || has(item.requiredPermission);
+}

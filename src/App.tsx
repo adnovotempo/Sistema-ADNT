@@ -1,8 +1,7 @@
 import { VisitorsPage } from "@/pages/dashboard/pessoas/VisitorsPage";
 import { MediaPage } from '@/pages/public/MediaPage';
-import { EbdReportsPage } from '@/pages/dashboard/ensino/EbdReportsPage';
 import { lazy, Suspense, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { Preloader } from '@/components/Preloader';
@@ -123,6 +122,7 @@ const GroupDetailPage = lazy(() =>
 const DiaconatoPage = lazy(() => import('@/pages/dashboard/diaconato/DiaconatoPage').then(module => ({ default: module.DiaconatoPage })));
 const StoreAdminPage = lazy(() => import('@/pages/dashboard/loja/StoreAdminPage').then(module => ({ default: module.StoreAdminPage })));
 const MagazineOrdersPage = lazy(() => import('@/pages/dashboard/ensino/MagazineOrdersPage').then(module => ({ default: module.MagazineOrdersPage })));
+const StoreMagazinesPage = lazy(() => import('@/pages/dashboard/loja/StoreMagazinesPage').then(module => ({ default: module.StoreMagazinesPage })));
 const EbdMagazinesPage = lazy(() => import('@/pages/dashboard/ensino/EbdMagazinesPage').then(module => ({ default: module.EbdMagazinesPage })));
 
 const TeachingPage = lazy(() =>
@@ -254,6 +254,12 @@ const MemberCardsPage = lazy(() =>
 /* ============================================================
    APP
 ============================================================ */
+
+/** Redireciona mantendo os parâmetros (ex.: ?periodo= dos avisos antigos). */
+function KeepSearchRedirect({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
 
 function App() {
   const [preloaderFinished, setPreloaderFinished] = useState(false);
@@ -413,7 +419,10 @@ function App() {
                           <Route path="lideranca" element={<Navigate to="/dashboard" replace />} />
                           <Route path="lideranca/turmas/:id" element={<AdminLeadershipClass />} />
                           <Route path="lideranca/turmas/:id/aulas/:aulaId/presenca" element={<AdminLeadershipClass attendance />} />
-                          <Route path="loja" element={<PermissionRoute permission="loja.visualizar"><StoreAdminPage /></PermissionRoute>} />
+                          <Route path="loja" element={<PermissionRoute any permission={['loja.visualizar', 'ensino.visualizar']}><StoreAdminPage /></PermissionRoute>} />
+                          <Route path="loja/revistas" element={<PermissionRoute any permission={['loja.visualizar', 'ensino.visualizar']}><StoreMagazinesPage /></PermissionRoute>} />
+                          <Route path="loja/pedidos-revistas" element={<PermissionRoute permission="ensino.visualizar"><MagazineOrdersPage /></PermissionRoute>} />
+                          <Route path="loja/controle-revistas" element={<PermissionRoute permission="ensino.visualizar"><EbdMagazinesPage /></PermissionRoute>} />
 
                           {/* Pessoas */}
 
@@ -616,9 +625,10 @@ function App() {
                           {/* Ensino */}
 
                           <Route path="diaconato" element={<PermissionRoute permission="diaconato.visualizar"><DiaconatoPage /></PermissionRoute>} />
-                          <Route path="ensino/pedidos-revistas" element={<PermissionRoute permission="ensino.visualizar"><MagazineOrdersPage /></PermissionRoute>} />
-                          <Route path="ensino/revistas" element={<PermissionRoute permission="ensino.visualizar"><EbdMagazinesPage /></PermissionRoute>} />
-                          <Route path="ensino/relatorios" element={<PermissionRoute permission="ensino.visualizar"><EbdReportsPage /></PermissionRoute>} />
+                          {/* Revistas foram para a Loja; relatórios viraram aba da EBD. Links antigos continuam funcionando. */}
+                          <Route path="ensino/pedidos-revistas" element={<KeepSearchRedirect to="/dashboard/loja/pedidos-revistas" />} />
+                          <Route path="ensino/revistas" element={<Navigate to="/dashboard/loja/controle-revistas" replace />} />
+                          <Route path="ensino/relatorios" element={<Navigate to="/dashboard/ensino?aba=relatorios" replace />} />
                           <Route
                             path="ensino"
                             element={

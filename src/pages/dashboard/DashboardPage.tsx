@@ -11,7 +11,7 @@ import { useCongregation } from '@/hooks/useCongregation';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDashboardResource } from '@/hooks/useDashboardResource';
 import { usePermissions } from '@/hooks/usePermissions';
-import { NAV_ITEMS } from '@/lib/navigation';
+import { NAV_ITEMS, canSeeNavItem } from '@/lib/navigation';
 import { listAgendaEvents } from '@/services/agenda';
 import { listCommunicationNotices } from '@/services/comunicacao';
 import { ROLE_LABELS } from '@/types/usuario';
@@ -37,7 +37,7 @@ export function DashboardPage() {
   const canViewAgenda = hasPermission('agenda.visualizar');
   const canViewCommunication = hasPermission('comunicacao.visualizar');
   const scopeKey = session && congregacaoAtualId && !congregationLoading ? `${session.user.id}:${congregacaoAtualId}` : null;
-  const quickLinks = NAV_ITEMS.filter((item) => item.enabled && item.requiredPermission && hasPermission(item.requiredPermission));
+  const quickLinks = NAV_ITEMS.filter((item) => item.enabled && item.requiredPermission && canSeeNavItem(item, hasPermission));
   const loadEvents = useCallback(() => {
     const start = new Date();
     const end = new Date(start.getTime() + 60 * 24 * 60 * 60 * 1000);

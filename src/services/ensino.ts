@@ -159,7 +159,7 @@ export async function reorderTeachingClasses(congregacaoId: string, ids: string[
   if (error) throw error;
 }
 
-/** Pessoas na faixa etária da classe que ainda não estão matriculadas. */
+/** Indicados para a classe: pelo departamento ligado (participantes e regras) ou pela faixa etária da classe. */
 export interface ClassRecommendation { pessoa_id: string; nome_completo: string; idade: number | null; turma_atual: string | null }
 export async function listClassRecommendations(turmaId: string): Promise<ClassRecommendation[]> {
   const { data, error } = await supabase.rpc('recomendacoes_turma', { p_turma: turmaId });
