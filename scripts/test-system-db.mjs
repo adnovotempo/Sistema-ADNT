@@ -424,7 +424,33 @@ assert.equal((await call('SELECT count(*)::int n FROM ebd_revista_tipos WHERE id
 assert.equal((await call('SELECT excluir_revista_loja($1) v',[youthTeacher])).v,'excluida');
 await db.exec("SET test.denied='ensino.gerenciar'");
 await assert.rejects(()=>saveMagazine(null,{congregacao_id:cid,nome:'Adultos',faixa_etaria:'adulto',tipo:'Aluno',valor_venda_centavos:1500}),/superintendente/);
-assert.equal((await call('SELECT listar_revistas_loja($1) v',[cid])).v.pode_editar,false);
 await db.exec("SET test.denied=''");
+// Catálogo CPAD 2027 e edição pela Secretaria Geral.
+await db.exec(`CREATE OR REPLACE FUNCTION public.get_current_user_role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT COALESCE(NULLIF(current_setting('test.role',true),''),'secretaria_geral') $$;`);
+const classId={};
+for(const name of ['Classe Sara','Classe Abraão','Classe Samuel','Pré-Adolescentes','Primários','Maternal']) classId[name]=await insert('ensino_turmas',{congregacao_id:cid,nome:name});
+await db.exec(readFileSync(new URL('../supabase/migrations/20261209120000_revistas_cpad_2027.sql',import.meta.url),'utf8'));
+const cpadItem=async(nome,tipo)=>call('SELECT r.id,r.valor_compra_centavos c,r.valor_venda_centavos v,ARRAY(SELECT turma_id FROM loja_revista_turmas WHERE revista_id=r.id ORDER BY turma_id) turmas FROM loja_revistas r WHERE congregacao_id=$1 AND nome=$2 AND tipo=$3',[cid,nome,tipo]);
+const adults=await cpadItem('Lições Bíblicas Adultos','Aluno');
+assert.deepEqual([adults.c,adults.v],[1199,1200]);
+assert.deepEqual(adults.turmas,[classId['Classe Sara'],classId['Classe Abraão']].sort());
+assert.deepEqual((await cpadItem('Lições Bíblicas Pré-Adolescentes','Professor')).turmas,[classId['Pré-Adolescentes']]);
+assert.deepEqual((await cpadItem('Lições Bíblicas Primários','Aluno')).turmas,[classId['Primários']]);
+assert.deepEqual((await cpadItem('Livro de Visuais Maternal','Visuais do Professor')).turmas,[classId['Maternal']]);
+assert.deepEqual((await cpadItem('Lições Bíblicas Jovens','Professor')).turmas,[classId['Classe Samuel']]);
+const notebook=await cpadItem('Caderneta de Frequência para Escola Dominical','Secretaria');
+assert.deepEqual([notebook.c,notebook.v,notebook.turmas.length],[699,700,0]);
+assert.equal((await call("SELECT count(*)::int n FROM loja_revistas WHERE congregacao_id=$1 AND tipo IN ('Aluno','Professor','Livro de apoio','Visuais do Professor','Secretaria')",[cid])).n,16);
+// O trimestre aberto recebe tudo; o visual vai para quem ensina.
+assert.equal((await call('SELECT t.publico FROM ebd_revista_tipo_turmas t JOIN ebd_revista_tipos y ON y.id=t.tipo_id JOIN loja_revistas r ON r.id=y.revista_id WHERE y.periodo_id=$1 AND r.nome=$2',[nextQuarter,'Livro de Visuais Primários'])).publico,'professor');
+assert(await call('SELECT 1 FROM ebd_revista_tipos WHERE periodo_id=$1 AND revista_id=$2',[nextQuarter,notebook.id]));
+// Secretaria Geral edita mesmo sem ser superintendente; outros perfis não.
+await db.exec("SET test.denied='ensino.gerenciar'");
+await saveMagazine(adults.id,{nome:'Lições Bíblicas Adultos',faixa_etaria:'adulto',tipo:'Aluno',valor_compra_centavos:1199,valor_venda_centavos:1300,turmas:adults.turmas});
+assert.equal((await cpadItem('Lições Bíblicas Adultos','Aluno')).v,1300);
+await db.exec("SET test.role='usuario'");
+await assert.rejects(()=>saveMagazine(adults.id,{nome:'Lições Bíblicas Adultos',faixa_etaria:'adulto',tipo:'Aluno',valor_venda_centavos:1400}),/Secretaria Geral/);
+assert.equal((await call('SELECT listar_revistas_loja($1) v',[cid])).v.pode_editar,false);
+await db.exec("SET test.denied=''; SET test.role=''");
 await db.close();
 console.log('Banco: migrations e fluxos de EBD automática, Loja, revistas pelo Portal, diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

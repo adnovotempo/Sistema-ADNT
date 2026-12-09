@@ -66,7 +66,8 @@ function MagazinesPanel() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const types = useMemo(() => data?.tipos ?? [], [data]);
+  // Material da secretaria (sem classe) não é pedido pelo Portal.
+  const types = useMemo(() => (data?.tipos ?? []).filter((type) => type.turmas.length > 0), [data]);
   const orders = useMemo(() => data?.pedidos ?? [], [data]);
   const total = useMemo(() => Object.entries(quantities).reduce((sum, [key, quantity]) => sum + quantity * (types.find((type) => type.id === key.split(':')[1])?.preco_centavos ?? 0), 0), [quantities, types]);
   const savedTotal = orders.reduce((sum, order) => sum + order.quantidade * order.preco_centavos, 0);

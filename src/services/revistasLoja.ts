@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-export type MagazineAgeGroup = 'adulto' | 'jovens' | 'juvenil' | 'adolescente' | 'pre_adolescente' | 'primarios' | 'jardim_infancia' | 'maternal';
+export type MagazineAgeGroup = 'adulto' | 'jovens' | 'juvenil' | 'adolescente' | 'pre_adolescente' | 'primarios' | 'jardim_infancia' | 'maternal' | 'geral';
 
 export const MAGAZINE_AGE_GROUPS: { id: MagazineAgeGroup; label: string }[] = [
   { id: 'adulto', label: 'Adulto' },
@@ -11,11 +11,12 @@ export const MAGAZINE_AGE_GROUPS: { id: MagazineAgeGroup; label: string }[] = [
   { id: 'primarios', label: 'Primários' },
   { id: 'jardim_infancia', label: 'Jardim de Infância' },
   { id: 'maternal', label: 'Maternal' },
+  { id: 'geral', label: 'Geral / Secretaria' },
 ];
 export const MAGAZINE_AGE_LABELS = Object.fromEntries(MAGAZINE_AGE_GROUPS.map((item) => [item.id, item.label])) as Record<MagazineAgeGroup, string>;
 
-/** Sugestões de tipo; o campo aceita outros. "Professor" no nome indica a revista de quem ensina. */
-export const MAGAZINE_KINDS = ['Aluno', 'Professor', 'Aluno Ampliada', 'Professor Ampliada', 'Livro de apoio'];
+/** Sugestões de tipo; o campo aceita outros. "Professor" no nome indica o material de quem ensina. */
+export const MAGAZINE_KINDS = ['Aluno', 'Professor', 'Aluno Ampliada', 'Professor Ampliada', 'Livro de apoio', 'Visuais do Professor', 'Secretaria'];
 
 export interface StoreMagazine {
   id: string;

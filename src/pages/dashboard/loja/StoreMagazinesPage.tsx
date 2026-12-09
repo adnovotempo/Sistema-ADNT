@@ -65,7 +65,8 @@ export function StoreMagazinesPage() {
     if (!congregacaoAtualId || !editing) return;
     const venda = centsFromCurrencyInput(form.venda);
     if (!form.venda) { showToast('Informe o valor de venda.', 'error'); return; }
-    if (!form.turmas.length) { showToast('Marque ao menos uma classe responsável.', 'error'); return; }
+    // Material da secretaria (faixa Geral) não tem classe.
+    if (!form.turmas.length && form.faixa_etaria !== 'geral') { showToast('Marque ao menos uma classe responsável.', 'error'); return; }
     setSaving(true);
     try {
       await saveStoreMagazine(congregacaoAtualId, editing === 'nova' ? null : editing, {
@@ -119,7 +120,7 @@ export function StoreMagazinesPage() {
           <div>
             <Input label="Tipo *" name="revista_tipo" required maxLength={40} list="revista-tipos" value={form.tipo} onChange={(event) => setForm({ ...form, tipo: event.target.value })} placeholder="Aluno, Professor, Aluno Ampliada..." />
             <datalist id="revista-tipos">{MAGAZINE_KINDS.map((kind) => <option key={kind} value={kind} />)}</datalist>
-            <p className="mt-1 text-xs text-surface-500">Com "Professor" no tipo, o Portal indica a revista a quem ensina a classe; os demais, a quem estuda.</p>
+            <p className="mt-1 text-xs text-surface-500">Com "Professor" no tipo, o Portal indica o material a quem ensina a classe; os demais, a quem estuda. Na faixa Geral / Secretaria, o item não aparece no Portal: a secretaria registra o pedido.</p>
           </div>
           <Select label="Situação" name="revista_ativo" value={form.ativo ? 'sim' : 'nao'} onChange={(event) => setForm({ ...form, ativo: event.target.value === 'sim' })}>
             <option value="sim">Ativa (aparece nos trimestres abertos)</option>
@@ -129,7 +130,7 @@ export function StoreMagazinesPage() {
           <Input label="Valor de venda *" name="revista_venda" inputMode="numeric" required placeholder="R$ 0,00" value={form.venda} onChange={(event) => setForm({ ...form, venda: formatCurrencyInput(event.target.value) })} />
         </div>
         <fieldset>
-          <legend className="text-sm font-semibold text-surface-800">Classes responsáveis *</legend>
+          <legend className="text-sm font-semibold text-surface-800">Classes responsáveis{form.faixa_etaria === 'geral' ? ' (opcional)' : ' *'}</legend>
           <p className="text-xs text-surface-500">Pode marcar mais de uma (ex.: Sara e Abraão usam a mesma revista de adultos).</p>
           {!catalog.turmas.length ? <p className="mt-2 text-sm text-surface-500">Nenhuma classe ativa na EBD desta congregação.</p>
             : <div className="mt-2 flex flex-wrap gap-2">{catalog.turmas.map((turma) => {
@@ -144,7 +145,7 @@ export function StoreMagazinesPage() {
     </Card>}
 
     {catalog === null ? <div className="mt-6 h-48 animate-pulse rounded-2xl bg-surface-100" />
-      : !catalog.revistas.length ? <div className="mt-6"><EmptyState icon={BookOpen} title="Nenhuma revista cadastrada" description={canEdit ? 'Cadastre as revistas da CPAD com as classes responsáveis e os valores de compra e venda.' : 'O superintendente da EBD cadastra as revistas aqui.'} /></div>
+      : !catalog.revistas.length ? <div className="mt-6"><EmptyState icon={BookOpen} title="Nenhuma revista cadastrada" description={canEdit ? 'Cadastre as revistas da CPAD com as classes responsáveis e os valores de compra e venda.' : 'O superintendente da EBD ou a Secretaria Geral cadastram as revistas aqui.'} /></div>
         : !list.length ? <Card className="mt-6 p-5 text-sm text-surface-600">Nenhuma revista com esse filtro.</Card>
           : <Card className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
@@ -156,7 +157,7 @@ export function StoreMagazinesPage() {
                 <td className="px-4 py-3 font-semibold text-surface-950">{item.nome}{!item.ativo && <span className="ml-2 rounded-full bg-surface-100 px-2 py-0.5 text-[11px] font-bold text-surface-600">Desativada</span>}</td>
                 <td className="px-4 py-3 text-surface-700">{MAGAZINE_AGE_LABELS[item.faixa_etaria]}</td>
                 <td className="px-4 py-3 text-surface-700">{item.tipo}</td>
-                <td className="px-4 py-3 text-surface-700">{item.turmas.map((t) => t.nome).join(', ') || <span className="text-warning-700">Sem classe</span>}</td>
+                <td className="px-4 py-3 text-surface-700">{item.turmas.map((t) => t.nome).join(', ') || (item.faixa_etaria === 'geral' ? <span className="text-surface-500">Secretaria</span> : <span className="text-warning-700">Sem classe</span>)}</td>
                 <td className="px-4 py-3 text-right text-surface-700">{storeMoney(item.valor_compra_centavos)}</td>
                 <td className="px-4 py-3 text-right font-bold text-surface-950">{storeMoney(item.valor_venda_centavos)}</td>
                 {canEdit && <td className="px-4 py-3"><div className="flex justify-end gap-1">
