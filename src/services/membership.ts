@@ -28,8 +28,7 @@ export async function evaluatePreRegistration(id: string, action: 'aprovar' | 'r
   return data as string | null;
 }
 
-export async function listMemberCards(congregacaoId?: string): Promise<MemberCard[]> {
-  let query = supabase.from('cartoes_membro').select(`
+const CARD_COLUMNS = `
     *, pessoa:pessoas(
       id, nome_completo, nome_preferencial, foto_url, cpf, rg,
       data_nascimento, sexo, telefone, whatsapp, email,
@@ -37,16 +36,28 @@ export async function listMemberCards(congregacaoId?: string): Promise<MemberCar
       data_batismo, batizado_aguas, cargos_eclesiasticos, cargos_administrativos
     ),
     congregacao:congregacoes(id, nome, nome_curto)
-  `).order('created_at', { ascending: false });
+  `;
+
+export async function listMemberCards(congregacaoId?: string): Promise<MemberCard[]> {
+  let query = supabase.from('cartoes_membro').select(CARD_COLUMNS).order('created_at', { ascending: false });
   if (congregacaoId) query = query.eq('congregacao_id', congregacaoId);
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []) as unknown as MemberCard[];
 }
 
+/** Cartões emitidos e dentro da validade das pessoas informadas. */
+export async function listValidCardsOfPeople(personIds: string[]): Promise<MemberCard[]> {
+  if (!personIds.length) return [];
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const { data, error } = await supabase.from('cartoes_membro').select(CARD_COLUMNS).in('pessoa_id', personIds).eq('status', 'emitido').gte('valido_ate', today);
+  if (error) throw error;
+  return (data ?? []) as unknown as MemberCard[];
+}
+
 export async function getOwnMemberCard(personId: string): Promise<MemberCard | null> {
   const { data, error } = await supabase.from('cartoes_membro')
-    .select(`*, pessoa:pessoas(id, nome_completo, nome_preferencial, foto_url, cpf, rg, data_nascimento, sexo, telefone, whatsapp, email, endereco, numero, complemento, bairro, cidade, estado, data_batismo, batizado_aguas, cargos_eclesiasticos, cargos_administrativos), congregacao:congregacoes(id, nome, nome_curto)`)
+    .select(CARD_COLUMNS)
     .eq('pessoa_id', personId)
     .order('created_at', { ascending: false })
     .limit(1)

@@ -452,5 +452,104 @@ await db.exec("SET test.role='usuario'");
 await assert.rejects(()=>saveMagazine(adults.id,{nome:'Lições Bíblicas Adultos',faixa_etaria:'adulto',tipo:'Aluno',valor_venda_centavos:1400}),/Secretaria Geral/);
 assert.equal((await call('SELECT listar_revistas_loja($1) v',[cid])).v.pode_editar,false);
 await db.exec("SET test.denied=''; SET test.role=''");
+// Estoque da Loja e cartão de membro impresso.
+await db.exec(`ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS batizado_aguas boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS cartoes_membro(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),numero bigint GENERATED ALWAYS AS IDENTITY UNIQUE,pessoa_id uuid,congregacao_id uuid,emitido_em date DEFAULT current_date,valido_ate date,status text DEFAULT 'emitido',emitido_por uuid,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());`);
+const cardMigration=readFileSync(new URL('../supabase/migrations/20261220120000_cartao_impresso_estoque.sql',import.meta.url),'utf8');
+await db.exec(cardMigration); await db.exec(cardMigration); // pode rodar duas vezes
+await db.query("SELECT set_config('test.pid',$1,false),set_config('test.uid',$2,false)",[marta,martaUser]);
+const stockOf=async id=>(await call('SELECT estoque FROM loja_itens WHERE id=$1',[id])).estoque;
+const buy=async(item,quantidade,forma='na_igreja')=>(await call('SELECT loja_criar_pedido($1,$2) id',[JSON.stringify([{item_id:item,quantidade}]),forma])).id;
+assert.equal(await stockOf(bible),null); await buy(bible,5); assert.equal(await stockOf(bible),null); // sem controle: como antes
+const hymnal=await insert('loja_itens',{congregacao_id:cid,categoria:'harpa',nome:'Harpa',preco_centavos:3000,estoque:3});
+const stockOrder=await buy(hymnal,2); assert.equal(await stockOf(hymnal),1);
+await assert.rejects(()=>buy(hymnal,2),/Só há 1 unidade/); assert.equal(await stockOf(hymnal),1);
+await call('SELECT loja_cancelar_meu_pedido($1)',[stockOrder]); assert.equal(await stockOf(hymnal),3); // cancelar devolve
+await call("SELECT loja_atualizar_pedido($1,'reabrir')",[stockOrder]); assert.equal(await stockOf(hymnal),1); // reabrir reserva de novo
+await call("SELECT loja_atualizar_pedido($1,'entregue')",[stockOrder]); assert.equal(await stockOf(hymnal),1);
+await buy(hymnal,1); await assert.rejects(()=>buy(hymnal,1),/esgotado/); assert.equal(await stockOf(hymnal),0);
+await assert.rejects(()=>db.query('UPDATE loja_itens SET estoque=-1 WHERE id=$1',[hymnal]),/loja_itens_estoque_check/);
+
+const cardPermission=await insert('permissoes',{codigo:'cartoes.gerenciar'});
+await db.query('INSERT INTO usuario_permissoes VALUES($1,$2,true)',[admin,cardPermission]);
+const cardConfig={aceita_pedidos:true,valor_centavos:1500,pix_chave:'secretaria@adnt.test',pix_tipo:'email',pix_beneficiario:'AD Novo Tempo',pix_banco:'Banco Teste',pix_cidade:'Mococa',instrucoes:'Retire na secretaria.'};
+const portalCard=async()=>(await call('SELECT cartao_impresso_portal() v')).v;
+assert.equal((await portalCard()).disponivel,false); // sem configuração, o Portal não oferece o pedido
+await assert.rejects(()=>call("SELECT pedir_cartao_impresso('pix')"),/ainda não abriu/);
+await db.exec("SET test.denied='cartoes.gerenciar'");
+await assert.rejects(()=>call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify(cardConfig)]),/Sem permissão/);
+await db.exec("SET test.denied=''; SET test.global='false'");
+await assert.rejects(()=>call('SELECT salvar_config_cartao($1,$2)',[otherCid,JSON.stringify(cardConfig)]),/Sem permissão/); // outra congregação
+await db.exec("SET test.global='true'");
+await assert.rejects(()=>call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify({...cardConfig,pix_cidade:''})]),/tipo da chave, o beneficiário e a cidade/);
+await assert.rejects(()=>call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify({...cardConfig,valor_centavos:100001})]),/Informe um valor/);
+await call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify(cardConfig)]);
+let cardView=await portalCard();
+assert.deepEqual([cardView.disponivel,cardView.batizado,cardView.pode_pedir],[true,false,false]); assert.match(cardView.motivo,/batizados/);
+await assert.rejects(()=>call("SELECT pedir_cartao_impresso('dinheiro')"),/batizados/); // só batizados
+await assert.rejects(()=>call('SELECT emitir_cartao_membro($1)',[marta]),/batizados/);
+await db.query('UPDATE pessoas SET batizado_aguas=true WHERE id=$1',[marta]);
+cardView=await portalCard();
+assert.deepEqual([cardView.pode_pedir,cardView.valor_centavos,cardView.pix.chave,cardView.pix.cidade,cardView.pedido],[true,1500,'secretaria@adnt.test','Mococa',null]);
+await assert.rejects(()=>call("SELECT pedir_cartao_impresso('cheque')"),/Escolha como vai pagar/);
+const cardOrder=(await call("SELECT pedir_cartao_impresso('dinheiro') id")).id;
+const cardRow=async id=>({...(await call('SELECT status,forma_pagamento,valor_centavos,informado_em IS NOT NULL informado,pago_em IS NOT NULL pago,cartao_id FROM cartao_pedidos WHERE id=$1',[id]))});
+assert.deepEqual(await cardRow(cardOrder),{status:'aguardando_pagamento',forma_pagamento:'dinheiro',valor_centavos:1500,informado:false,pago:false,cartao_id:null});
+assert.equal((await call('SELECT link_url FROM notificacoes_usuario WHERE chave_unica=$1',['cartao-pedido-'+cardOrder+'-'+admin])).link_url,'/dashboard/cartoes?aba=pedidos');
+await assert.rejects(()=>call("SELECT pedir_cartao_impresso('pix')"),/em andamento/); // um pedido por vez
+cardView=await portalCard(); assert.deepEqual([cardView.pode_pedir,cardView.pedido.id,cardView.pedido.status],[false,cardOrder,'aguardando_pagamento']);
+await db.query("SELECT set_config('test.pid',$1,false)",[pedro]);
+await assert.rejects(()=>call('SELECT informar_pagamento_cartao($1)',[cardOrder]),/não está aguardando/); // pedido de outra pessoa
+await assert.rejects(()=>call('SELECT cancelar_meu_pedido_cartao($1)',[cardOrder]),/ainda não foi pago/);
+await db.query("SELECT set_config('test.pid',$1,false)",[marta]);
+await call('SELECT informar_pagamento_cartao($1)',[cardOrder]);
+assert.deepEqual([(await cardRow(cardOrder)).informado,(await cardRow(cardOrder)).forma_pagamento],[true,'pix']);
+assert(await call('SELECT 1 FROM notificacoes_usuario WHERE chave_unica=$1',['cartao-informado-'+cardOrder+'-'+admin]));
+await db.exec("SET test.denied='cartoes.gerenciar'");
+await assert.rejects(()=>call("SELECT atualizar_pedido_cartao($1,'pago')",[cardOrder]),/Sem permissão/);
+await db.exec("SET test.denied=''");
+await assert.rejects(()=>call("SELECT atualizar_pedido_cartao($1,'impresso')",[cardOrder]),/pagamento confirmado/); // dinheiro/Pix: só depois de confirmado
+await call("SELECT atualizar_pedido_cartao($1,'pago')",[cardOrder]);
+assert.equal((await cardRow(cardOrder)).status,'pago');
+assert.equal((await call('SELECT link_url FROM notificacoes_usuario WHERE chave_unica=$1 AND auth_user_id=$2',['cartao-pedido-'+cardOrder+'-pago',martaUser])).link_url,'/membro?aba=cartao');
+await assert.rejects(()=>call('SELECT cancelar_meu_pedido_cartao($1)',[cardOrder]),/ainda não foi pago/);
+await assert.rejects(()=>call("SELECT atualizar_pedido_cartao($1,'entregue')",[cardOrder]),/impresso antes/);
+const controlOf=async(...args)=>(await call('SELECT controle_cartoes($1,$2,$3,$4,$5) v',[cid,...args])).v;
+let control=await controlOf(null,null,20,0);
+assert.deepEqual([control.resumo.batizados,control.resumo.sem_cartao,control.resumo.valido,control.total],[1,1,0,1]); // Pedro não é batizado: fica fora
+assert.deepEqual([control.itens[0].pessoa_id,control.itens[0].situacao,control.itens[0].pedido_status],[marta,'sem_cartao','pago']);
+const issued=(await call('SELECT (emitir_cartao_membro($1)).id',[marta])).id;
+await call("SELECT atualizar_pedido_cartao($1,'impresso')",[cardOrder]);
+assert.deepEqual([(await cardRow(cardOrder)).status,(await cardRow(cardOrder)).cartao_id],['impresso',issued]);
+await call("SELECT atualizar_pedido_cartao($1,'entregue')",[cardOrder]);
+await assert.rejects(()=>call("SELECT atualizar_pedido_cartao($1,'cancelar')",[cardOrder]),/já entregue/);
+control=await controlOf('marta','valido',20,0); assert.deepEqual([control.resumo.valido,control.total,control.itens[0].cartao_id],[1,1,issued]);
+assert.equal((await controlOf(null,'sem_cartao',20,0)).total,0); assert.equal((await controlOf('zzz',null,20,0)).total,0);
+await db.query("UPDATE cartoes_membro SET valido_ate=current_date-1 WHERE id=$1",[issued]);
+assert.equal((await controlOf(null,'vencido',20,0)).total,1);
+const baptized2=await insert('pessoas',{nome_completo:'Abel Souza',congregacao_id:cid,batizado_aguas:true});
+await insert('pessoas',{nome_completo:'Outra congregação',congregacao_id:otherCid,batizado_aguas:true});
+control=await controlOf(null,null,1,1); assert.deepEqual([control.total,control.itens.length,control.itens[0].pessoa_id,control.resumo.batizados],[2,1,marta,2]); // paginação e isolamento
+await db.exec("SET test.global='false'");
+await assert.rejects(()=>call('SELECT controle_cartoes($1,null,null,20,0)',[otherCid]),/Sem permissão/);
+await db.exec("SET test.global='true'; SET test.denied='cartoes.visualizar'");
+await assert.rejects(()=>controlOf(null,null,20,0),/Sem permissão/);
+await db.exec("SET test.denied=''");
+assert.equal((await portalCard()).pode_pedir,true); // pedido entregue: pode pedir a segunda via
+const cardOrder2=(await call("SELECT pedir_cartao_impresso('pix') id")).id;
+await call('SELECT cancelar_meu_pedido_cartao($1)',[cardOrder2]); assert.equal((await cardRow(cardOrder2)).status,'cancelado');
+const cardOrder3=(await call("SELECT pedir_cartao_impresso('dinheiro') id")).id;
+await assert.rejects(()=>call("SELECT atualizar_pedido_cartao($1,'reabrir')",[cardOrder2]),/outro pedido em andamento/);
+await call("SELECT atualizar_pedido_cartao($1,'cancelar')",[cardOrder3]);
+assert(await call('SELECT 1 FROM notificacoes_usuario WHERE chave_unica=$1',['cartao-pedido-'+cardOrder3+'-cancelar']));
+await call("SELECT atualizar_pedido_cartao($1,'reabrir')",[cardOrder3]); assert.equal((await cardRow(cardOrder3)).status,'aguardando_pagamento');
+await call("SELECT atualizar_pedido_cartao($1,'cancelar')",[cardOrder3]);
+await call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify({aceita_pedidos:true,valor_centavos:1500})]);
+await assert.rejects(()=>call("SELECT pedir_cartao_impresso('pix')"),/Pix ainda não foi configurado/);
+await call('SELECT salvar_config_cartao($1,$2)',[cid,JSON.stringify({aceita_pedidos:true,valor_centavos:0})]);
+const freeOrder=(await call('SELECT pedir_cartao_impresso(null) id')).id;
+assert.deepEqual([(await cardRow(freeOrder)).status,(await cardRow(freeOrder)).pago],['pago',true]); // sem taxa: já entra na fila de impressão
+await db.query("SELECT set_config('test.pid',$1,false)",[baptized2]);
+assert.equal((await db.query('SELECT 1 FROM cartao_pedidos WHERE pessoa_id=$1',[baptized2])).rows.length,0);
 await db.close();
-console.log('Banco: migrations e fluxos de EBD automática, Loja, revistas pelo Portal, diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');
+console.log('Banco: migrations e fluxos de EBD automática, Loja com estoque, cartão impresso, revistas pelo Portal, diaconato, isolamento, dados próprios, visitantes/12h, deduplicação, chamada e histórico validados.');

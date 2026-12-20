@@ -23,7 +23,7 @@ import {
 
 const PAGE_SIZE = 20;
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-const emptyItem = { categoria: 'biblia' as StoreCategory, nome: '', descricao: '', preco: '', foto_path: null as string | null, ativo: true };
+const emptyItem = { categoria: 'biblia' as StoreCategory, nome: '', descricao: '', preco: '', foto_path: null as string | null, ativo: true, estoque: '' };
 const STATUS_STYLE: Record<StoreOrderStatus, string> = { aguardando_pagamento: 'bg-warning-50 text-warning-800', pago: 'bg-success-100 text-success-800', entregue: 'bg-surface-100 text-surface-700', cancelado: 'bg-error-50 text-error-700' };
 
 /** Loja do Portal: atendimento dos pedidos e cadastro dos itens. */
@@ -115,7 +115,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
   useEffect(() => { void load(); }, [load]);
 
   const startNew = () => { setEditing(null); setForm(emptyItem); setOpen(true); };
-  const startEdit = (item: StoreItem) => { setEditing(item.id); setForm({ categoria: item.categoria, nome: item.nome, descricao: item.descricao ?? '', preco: currencyInputFromCents(item.preco_centavos), foto_path: item.foto_path, ativo: item.ativo }); setOpen(true); };
+  const startEdit = (item: StoreItem) => { setEditing(item.id); setForm({ categoria: item.categoria, nome: item.nome, descricao: item.descricao ?? '', preco: currencyInputFromCents(item.preco_centavos), foto_path: item.foto_path, ativo: item.ativo, estoque: item.estoque === null ? '' : String(item.estoque) }); setOpen(true); };
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
@@ -127,9 +127,11 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
     const cents = centsFromCurrencyInput(form.preco);
     if (!form.nome.trim()) { showToast('Informe o nome do item.', 'error'); return; }
     if (!Number.isFinite(cents) || cents < 0 || cents > 10000000) { showToast('Informe um preço válido.', 'error'); return; }
+    const stock = form.estoque.trim() === '' ? null : Number(form.estoque);
+    if (stock !== null && (!Number.isInteger(stock) || stock < 0 || stock > 100000)) { showToast('Informe a quantidade em estoque (número inteiro, de 0 a 100.000).', 'error'); return; }
     setSaving(true);
-    try { await saveStoreItem(editing, { congregacao_id: congregacaoId, categoria: form.categoria, nome: form.nome.trim(), descricao: form.descricao.trim() || null, preco_centavos: cents, foto_path: form.foto_path, ativo: form.ativo }); showToast(editing ? 'Item atualizado.' : 'Item cadastrado.', 'success'); setOpen(false); await load(); }
-    catch { showToast('Não foi possível salvar o item.', 'error'); }
+    try { await saveStoreItem(editing, { congregacao_id: congregacaoId, categoria: form.categoria, nome: form.nome.trim(), descricao: form.descricao.trim() || null, preco_centavos: cents, foto_path: form.foto_path, ativo: form.ativo, estoque: stock }); showToast(editing ? 'Item atualizado.' : 'Item cadastrado.', 'success'); setOpen(false); await load(); }
+    catch (error) { showToast(error instanceof Error && error.message.includes('estoque') ? error.message : 'Não foi possível salvar o item.', 'error'); }
     finally { setSaving(false); }
   };
   const remove = async () => {
@@ -147,6 +149,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
         <Select label="Categoria" name="loja_categoria" value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value as StoreCategory }))}>{Object.entries(STORE_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
         <Input label="Nome *" name="loja_nome" value={form.nome} maxLength={120} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} placeholder="Ex.: Bíblia de Estudo Pentecostal" />
         <Input label="Preço *" name="loja_preco" inputMode="numeric" value={form.preco} onChange={(event) => setForm((current) => ({ ...current, preco: formatCurrencyInput(event.target.value) }))} placeholder="R$ 0,00" />
+        <div><Input label="Quantidade em estoque" name="loja_estoque" inputMode="numeric" value={form.estoque} maxLength={6} onChange={(event) => setForm((current) => ({ ...current, estoque: event.target.value.replace(/\D/g, '') }))} placeholder="Ex.: 12" aria-describedby="loja_estoque_ajuda" /><p id="loja_estoque_ajuda" className="mt-1.5 text-xs leading-5 text-surface-500">Cada pedido do Portal baixa o estoque; pedido cancelado devolve. Deixe em branco para não controlar.</p></div>
         <Select label="Na loja do Portal" name="loja_ativo" value={form.ativo ? 'sim' : 'nao'} onChange={(event) => setForm((current) => ({ ...current, ativo: event.target.value === 'sim' }))}><option value="sim">Sim, disponível</option><option value="nao">Não, fora da loja</option></Select>
         <div className="md:col-span-2"><Textarea label="Descrição" name="loja_descricao" rows={3} maxLength={1000} value={form.descricao} onChange={(event) => setForm((current) => ({ ...current, descricao: event.target.value }))} placeholder="Tamanho, capa, cor, versão..." /></div>
         <div className="flex items-center gap-4 md:col-span-2">
@@ -161,7 +164,7 @@ function ItemsPanel({ congregacaoId, canManage }: { congregacaoId: string; canMa
       : !items.length ? <div className="mt-5"><EmptyState icon={ShoppingBag} title="Nenhum item cadastrado" description="Cadastre Bíblias, Harpas e outros itens para os membros pedirem pelo Portal." /></div>
         : <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((item) => { const url = storePhotoUrl(item.foto_path); return <li key={item.id}><Card className={`flex h-full gap-4 p-4 ${item.ativo ? '' : 'opacity-60'}`}>
           <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-100 text-surface-400">{url ? <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <ShoppingBag size={22} />}</span>
-          <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-wide text-primary-600">{STORE_CATEGORY_LABELS[item.categoria]}{item.ativo ? '' : ' · fora da loja'}</p><p className="truncate font-bold text-surface-950">{item.nome}</p><p className="text-sm font-semibold text-surface-700">{storeMoney(item.preco_centavos)}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-wide text-primary-600">{STORE_CATEGORY_LABELS[item.categoria]}{item.ativo ? '' : ' · fora da loja'}</p><p className="truncate font-bold text-surface-950">{item.nome}</p><p className="text-sm font-semibold text-surface-700">{storeMoney(item.preco_centavos)}</p>{item.estoque !== null && <p className={`mt-1 text-xs font-bold ${item.estoque === 0 ? 'text-error-700' : item.estoque <= 3 ? 'text-warning-800' : 'text-surface-500'}`}>{item.estoque === 0 ? 'Esgotado' : `${item.estoque} em estoque`}</p>}</div>
           {canManage && <div className="flex flex-col gap-1"><button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-primary-50 hover:text-primary-700" aria-label={`Editar ${item.nome}`} onClick={() => startEdit(item)}><Pencil size={16} /></button><button type="button" className="rounded-lg p-2 text-surface-500 hover:bg-error-50 hover:text-error-700" aria-label={`Excluir ${item.nome}`} onClick={() => setRemoving(item)}><Trash2 size={16} /></button></div>}
         </Card></li>; })}</ul>}
     <ConfirmDialog open={Boolean(removing)} title="Excluir item?" description={removing ? `${removing.nome} sairá da Loja. Se já tiver pedidos, deixe-o inativo.` : ''} onCancel={() => setRemoving(null)} onConfirm={() => void remove()} />

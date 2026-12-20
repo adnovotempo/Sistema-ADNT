@@ -13,6 +13,8 @@ export const STORE_PAYMENT_LABELS: Record<StorePaymentMethod, string> = { pix: '
 export interface StoreItem {
   id: string; congregacao_id: string; categoria: StoreCategory; nome: string; descricao: string | null;
   preco_centavos: number; foto_path: string | null; ativo: boolean;
+  /** Quantidade em estoque; null = item sem controle de estoque. */
+  estoque: number | null;
 }
 export type StoreItemInput = Omit<StoreItem, 'id'>;
 
@@ -32,21 +34,39 @@ export function storePhotoUrl(path: string | null): string | null {
   return supabase.storage.from('loja-itens').getPublicUrl(path).data.publicUrl;
 }
 
-const ITEM_COLUMNS = 'id, congregacao_id, categoria, nome, descricao, preco_centavos, foto_path, ativo';
+const ITEM_BASE_COLUMNS = 'id, congregacao_id, categoria, nome, descricao, preco_centavos, foto_path, ativo';
+const ITEM_COLUMNS = `${ITEM_BASE_COLUMNS}, estoque`;
+// 42703/PGRST204: a coluna de estoque ainda não foi criada no banco.
+const missingStockColumn = (error: { code?: string } | null) => error?.code === '42703' || error?.code === 'PGRST204';
 const ORDER_COLUMNS = 'id, numero, congregacao_id, pessoa_id, status, forma_pagamento, total_centavos, pago_em, pago_via, entregue_em, cancelado_em, observacoes, created_at, itens:loja_pedido_itens(id, item_id, para_pessoa_id, nome, quantidade, preco_centavos, para:pessoas!loja_pedido_itens_para_pessoa_id_fkey(nome_completo))';
 
 /** Itens da congregação (ativos para o membro; todos para quem gerencia). */
 export async function listStoreItems(congregacaoId: string, onlyActive = false): Promise<StoreItem[]> {
-  let query = supabase.from('loja_itens').select(ITEM_COLUMNS).eq('congregacao_id', congregacaoId).order('categoria').order('nome');
-  if (onlyActive) query = query.eq('ativo', true);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as StoreItem[];
+  const run = (columns: string) => {
+    let query = supabase.from('loja_itens').select(columns).eq('congregacao_id', congregacaoId).order('categoria').order('nome');
+    if (onlyActive) query = query.eq('ativo', true);
+    return query;
+  };
+  const { data, error } = await run(ITEM_COLUMNS);
+  if (!error) return (data ?? []) as unknown as StoreItem[];
+  if (!missingStockColumn(error)) throw error;
+  const legacy = await run(ITEM_BASE_COLUMNS);
+  if (legacy.error) throw legacy.error;
+  return ((legacy.data ?? []) as unknown as Omit<StoreItem, 'estoque'>[]).map((item) => ({ ...item, estoque: null }));
 }
 
 export async function saveStoreItem(id: string | null, input: StoreItemInput): Promise<void> {
-  const { error } = id ? await supabase.from('loja_itens').update({ ...input, updated_at: new Date().toISOString() }).eq('id', id) : await supabase.from('loja_itens').insert(input);
-  if (error) throw error;
+  const write = (values: Partial<StoreItemInput>) => id
+    ? supabase.from('loja_itens').update({ ...values, updated_at: new Date().toISOString() }).eq('id', id)
+    : supabase.from('loja_itens').insert(values);
+  const { error } = await write(input);
+  if (!error) return;
+  if (!missingStockColumn(error)) throw error;
+  if (input.estoque !== null) throw new Error('O controle de estoque ainda não foi ativado no banco de dados. Avise o suporte.');
+  const legacy: Partial<StoreItemInput> = { ...input };
+  delete legacy.estoque;
+  const retry = await write(legacy);
+  if (retry.error) throw retry.error;
 }
 
 export async function deleteStoreItem(id: string): Promise<void> {

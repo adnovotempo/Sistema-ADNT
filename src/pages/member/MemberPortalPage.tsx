@@ -5,6 +5,7 @@ import { listMyGroups, type MyGroups } from '@/services/leadership';
 import { MemberAvailability, MemberScaleAnswer, MemberScalesProvider } from '@/components/ministry/MemberScales';
 import { PageTransition } from '@/components/common/PageTransition';
 import { DigitalMemberCard } from '@/components/member/DigitalMemberCard';
+import { PrintedCardRequest } from '@/components/member/PrintedCardRequest';
 import { MemberPersonalData } from '@/components/member/MemberPersonalData';
 import { criarUrlFotoPessoa } from '@/services/pessoaFotos';
 import { CoralHymnMaterials } from '@/components/coral/CoralHymnMaterials';
@@ -417,6 +418,7 @@ export function MemberPortalPage() {
           <p className="text-center text-xs text-surface-500">Carteirinha digital · Frente e verso com seus dados cadastrais e assinaturas institucionais.</p>
         </div>
         ) : <EmptyPortalSection icon={<WalletCards size={28} />} title="Cartão indisponível" description="Quando a secretaria emitir seu cartão, ele aparecerá aqui." />}
+        {!cardLoading && <div className="mt-6 max-w-2xl"><PrintedCardRequest /></div>}
       </section>}
 
       {tab === 'loja' && profile && <MemberStoreSection personId={profile.pessoa.id} congregationId={profile.pessoa.congregacao_id} />}

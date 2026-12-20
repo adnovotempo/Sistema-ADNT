@@ -155,17 +155,25 @@ function CatalogPanel({ congregationId, family, onOrdered }: { congregationId: s
   const [sending, setSending] = useState(false);
   const me = family.find((person) => person.eu)?.id ?? '';
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let active = true;
-    void listStoreItems(congregationId, true).then((result) => { if (active) setItems(result); }).catch(() => { if (active) setItems([]); });
+    void listStoreItems(congregationId, true).then((result) => { if (active) setItems(result); }).catch(() => { if (active) setItems((current) => current ?? []); });
     return () => { active = false; };
-  }, [congregationId]);
+  }, [congregationId, reload]);
 
-  const add = (item: StoreItem) => setCart((current) => {
-    const existing = current.find((line) => line.item.id === item.id && line.para === me);
-    if (existing) return current.map((line) => line === existing ? { ...line, quantidade: Math.min(50, line.quantidade + 1) } : line);
-    return [...current, { key: crypto.randomUUID(), item, para: me, quantidade: 1 }];
-  });
+  // Com estoque controlado, o carrinho não passa da quantidade disponível.
+  const stockOf = (itemId: string) => items?.find((entry) => entry.id === itemId)?.estoque ?? null;
+  const inCart = (itemId: string, exceptKey?: string) => cart.reduce((sum, line) => line.item.id === itemId && line.key !== exceptKey ? sum + line.quantidade : sum, 0);
+  const left = (itemId: string) => { const stock = stockOf(itemId); return stock === null ? Infinity : Math.max(0, stock - inCart(itemId)); };
+  const add = (item: StoreItem) => {
+    if (left(item.id) < 1) return;
+    setCart((current) => {
+      const existing = current.find((line) => line.item.id === item.id && line.para === me);
+      if (existing) return current.map((line) => line === existing ? { ...line, quantidade: Math.min(50, line.quantidade + 1) } : line);
+      return [...current, { key: crypto.randomUUID(), item, para: me, quantidade: 1 }];
+    });
+  };
   const update = (key: string, patch: Partial<CartLine>) => setCart((current) => current.map((line) => line.key === key ? { ...line, ...patch } : line));
   const total = cart.reduce((sum, line) => sum + line.quantidade * line.item.preco_centavos, 0);
   const submit = async () => {
@@ -176,17 +184,17 @@ function CatalogPanel({ congregationId, family, onOrdered }: { congregationId: s
       showToast(method === 'pix' && total > 0 ? 'Pedido feito. Gere o Pix em "Meus pedidos".' : 'Pedido feito. Pague na igreja ao retirar.', 'success');
       onOrdered();
     } catch (error) { showToast(errorText(error, 'Não foi possível fazer o pedido.'), 'error'); }
-    finally { setSending(false); }
+    finally { setSending(false); setReload((value) => value + 1); }
   };
 
   if (items === null) return <div className="h-48 animate-pulse rounded-2xl bg-surface-100" />;
   if (!items.length) return <Empty icon={<ShoppingBag size={28} />} title="Nenhum item disponível" text="A secretaria ainda não cadastrou itens na Loja." />;
 
   return <div className="grid gap-5 lg:grid-cols-[1fr_22rem] lg:items-start">
-    <ul className="grid gap-3 sm:grid-cols-2">{items.map((item) => { const url = storePhotoUrl(item.foto_path); return <li key={item.id}><Card className="flex h-full flex-col overflow-hidden">
+    <ul className="grid gap-3 sm:grid-cols-2">{items.map((item) => { const url = storePhotoUrl(item.foto_path); const soldOut = item.estoque === 0; const available = left(item.id); return <li key={item.id}><Card className={`flex h-full flex-col overflow-hidden ${soldOut ? 'opacity-70' : ''}`}>
       <div className="flex aspect-[4/3] items-center justify-center bg-surface-100 text-surface-400">{url ? <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" /> : <ShoppingBag size={32} />}</div>
       <div className="flex flex-1 flex-col p-4"><p className="text-xs font-bold uppercase tracking-wide text-primary-600">{STORE_CATEGORY_LABELS[item.categoria]}</p><p className="mt-1 font-bold text-surface-950">{item.nome}</p>{item.descricao && <p className="mt-1 line-clamp-3 text-sm text-surface-600">{item.descricao}</p>}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3"><span className="font-display text-lg font-bold text-surface-950">{storeMoney(item.preco_centavos)}</span><Button size="sm" onClick={() => add(item)}><Plus size={15} />Adicionar</Button></div></div>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3"><span><span className="block font-display text-lg font-bold text-surface-950">{storeMoney(item.preco_centavos)}</span>{item.estoque !== null && (soldOut ? <span className="text-xs font-bold text-error-700">Esgotado</span> : item.estoque <= 5 && <span className="text-xs font-semibold text-warning-800">{item.estoque === 1 ? 'Resta 1 unidade' : `Restam ${item.estoque} unidades`}</span>)}</span><Button size="sm" disabled={available < 1} onClick={() => add(item)}>{soldOut ? 'Esgotado' : available < 1 ? 'No pedido' : <><Plus size={15} />Adicionar</>}</Button></div></div>
     </Card></li>; })}</ul>
 
     <Card className="p-4 sm:p-5 lg:sticky lg:top-24">
@@ -194,7 +202,7 @@ function CatalogPanel({ congregationId, family, onOrdered }: { congregationId: s
       {!cart.length ? <p className="mt-3 text-sm text-surface-500">Adicione itens para montar o pedido.</p> : <>
         <ul className="mt-3 space-y-3">{cart.map((line) => <li key={line.key} className="rounded-xl border border-surface-100 p-3">
           <div className="flex items-start justify-between gap-2"><p className="font-semibold text-surface-900">{line.item.nome}</p><button type="button" className="rounded-lg p-1 text-surface-400 hover:text-error-700" aria-label={`Tirar ${line.item.nome}`} onClick={() => setCart((current) => current.filter((entry) => entry.key !== line.key))}><Trash2 size={16} /></button></div>
-          <div className="mt-2 flex items-end gap-2">{family.length > 1 ? <div className="min-w-0 flex-1"><Select label="Para" uiSize="sm" name={`para-${line.key}`} value={line.para} onChange={(event) => update(line.key, { para: event.target.value })}>{family.map((person) => <option key={person.id} value={person.id}>{person.eu ? `${person.nome} (você)` : person.nome}</option>)}</Select></div> : <span className="flex-1" />}<Stepper value={line.quantidade} min={1} max={50} onChange={(value) => update(line.key, { quantidade: value })} label={line.item.nome} /></div>
+          <div className="mt-2 flex items-end gap-2">{family.length > 1 ? <div className="min-w-0 flex-1"><Select label="Para" uiSize="sm" name={`para-${line.key}`} value={line.para} onChange={(event) => update(line.key, { para: event.target.value })}>{family.map((person) => <option key={person.id} value={person.id}>{person.eu ? `${person.nome} (você)` : person.nome}</option>)}</Select></div> : <span className="flex-1" />}<Stepper value={line.quantidade} min={1} max={Math.min(50, Math.max(1, (stockOf(line.item.id) ?? 50) - inCart(line.item.id, line.key)))} onChange={(value) => update(line.key, { quantidade: value })} label={line.item.nome} /></div>
         </li>)}</ul>
         {total > 0 && <fieldset className="mt-4"><legend className="text-sm font-bold text-surface-900">Como vai pagar?</legend><div className="mt-2 grid gap-2">{([['pix', 'Pix agora pelo Portal', 'Confirmação automática e prioridade na entrega.'], ['na_igreja', 'Na igreja, ao retirar', 'Pague à secretaria ou à tesouraria.']] as const).map(([value, label, hint]) => <label key={value} className={`flex cursor-pointer gap-3 rounded-xl border p-3 text-sm ${method === value ? 'border-primary-400 bg-primary-50/60' : 'border-surface-200'}`}><input type="radio" name="forma_pagamento_loja" className="mt-0.5 accent-primary-600" checked={method === value} onChange={() => setMethod(value)} /><span><strong className="block text-surface-900">{label}</strong><span className="text-xs text-surface-500">{hint}</span></span></label>)}</div></fieldset>}
         <div className="mt-4"><Textarea label="Observação (opcional)" name="loja_obs" rows={2} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Cor, tamanho, quem vai retirar..." /></div>
