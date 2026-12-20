@@ -1,6 +1,6 @@
 import { Facebook, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { PublicPageHero } from '@/components/public/PublicPageHero';
 
 const phones = [
   {
@@ -36,12 +36,13 @@ const addresses = [
 
 export function ContactPage() {
   return (
-    <div className="container-page py-16 sm:py-20">
-      <SectionHeading
+    <div>
+      <PublicPageHero
         eyebrow="Fale conosco"
         title="Contato"
         description="Entre em contato com a AD Novo Tempo pelos nossos canais oficiais ou visite uma de nossas congregações."
       />
+      <div className="container-page pb-16 pt-2 sm:pb-20">
 
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <Card className="overflow-hidden">
@@ -136,6 +137,7 @@ export function ContactPage() {
           </div>
         </Card>
       </section>
+      </div>
     </div>
   );
 }

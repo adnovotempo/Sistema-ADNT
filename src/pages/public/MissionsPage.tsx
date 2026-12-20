@@ -19,7 +19,7 @@ export function MissionsPage() {
       <div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-primary-600/20 blur-3xl" />
       <div className="container-page relative">
         <div className="inline-flex items-center gap-2 rounded-full border border-primary-400/30 bg-primary-500/10 px-3 py-1.5 text-xs font-bold text-primary-200"><Globe2 size={14} />Missões além das fronteiras</div>
-        <h1 className="mt-6 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">O evangelho chegando ao distrito de <span className="text-primary-400">Tete, Moçambique</span></h1>
+        <h1 className="mt-6 max-w-4xl font-serif text-[clamp(2.9rem,6.4vw,5rem)] font-semibold leading-[0.98] tracking-[-0.012em]">O evangelho chegando ao distrito de <span className="text-primary-400">Tete, Moçambique</span></h1>
         <p className="mt-6 max-w-2xl text-base leading-8 text-surface-300 sm:text-lg">A AD Novo Tempo também participa do trabalho missionário em Tete. Este espaço reunirá as histórias, necessidades e frutos dessa missão conforme novos conteúdos forem publicados.</p>
         <p className="mt-7 flex items-center gap-2 text-sm font-bold text-white"><MapPin size={18} className="text-primary-400" />Distrito de Tete · Moçambique</p>
       </div>

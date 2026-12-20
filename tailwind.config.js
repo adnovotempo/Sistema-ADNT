@@ -6,8 +6,10 @@ export default {
       fontFamily: {
         sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         display: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', '"Inter Variable"', 'system-ui', 'sans-serif'],
+        serif: ['"Cormorant Garamond"', 'Georgia', 'Cambria', '"Times New Roman"', 'serif'],
       },
       colors: {
+        paper: '#f6f3ef',
         primary: {
           50: '#fef3ee',
           100: '#fde5d6',
@@ -140,6 +142,14 @@ export default {
           from: { backgroundPosition: '-200% 0' },
           to: { backgroundPosition: '200% 0' },
         },
+        breathe: {
+          '0%, 100%': { transform: 'scale(1)', filter: 'brightness(1)' },
+          '50%': { transform: 'scale(1.025)', filter: 'brightness(1.12)' },
+        },
+        'scroll-cue': {
+          '0%': { transform: 'translateY(-100%)' },
+          '60%, 100%': { transform: 'translateY(220%)' },
+        },
         float: {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-6px)' },
@@ -153,6 +163,9 @@ export default {
         'slide-up': 'slide-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
         shimmer: 'shimmer 1.6s linear infinite',
         float: 'float 5s ease-in-out infinite',
+        breathe: 'breathe 6s ease-in-out infinite',
+        'scroll-cue': 'scroll-cue 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite',
+        'spin-slow': 'spin 240s linear infinite',
       },
     },
   },

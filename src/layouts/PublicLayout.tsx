@@ -1,5 +1,5 @@
 import { LOGO_URL } from '@/lib/appPaths';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { PageTransition } from '@/components/common/PageTransition';
 import { LegalLinks } from '@/components/legal/LegalLinks';
@@ -23,15 +23,25 @@ export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  // Na página inicial o cabeçalho começa transparente sobre o topo escuro e
+  // ganha fundo assim que a página rola.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+  const overHero = location.pathname === '/' && !scrolled && !open;
   return (
     <div className="flex min-h-screen flex-col bg-white text-surface-900">
-      <header className="sticky top-0 z-40 border-b border-surface-200/70 bg-white/80 backdrop-blur-xl">
+      <header className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-500 ${overHero ? 'border-transparent bg-transparent' : `border-surface-200/70 bg-white/85 backdrop-blur-xl ${scrolled ? 'shadow-[0_8px_30px_-18px_rgb(16_24_40/0.35)]' : ''}`}`}>
         <div className="container-page flex h-[76px] items-center justify-between">
           <Link to="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
             <img src={LOGO_URL} alt="AD Novo Tempo" className="h-11 w-auto object-contain transition-transform duration-300 hover:scale-105" />
             <span className="hidden whitespace-nowrap leading-tight sm:block">
-              <span className="block font-display text-sm font-extrabold text-surface-950">AD Novo Tempo</span>
-              <span className="block text-[11px] font-medium text-surface-500">Assembleia de Deus</span>
+              <span className={`block font-display text-sm font-extrabold transition-colors duration-500 ${overHero ? 'text-white' : 'text-surface-950'}`}>AD Novo Tempo</span>
+              <span className={`block text-[11px] font-medium transition-colors duration-500 ${overHero ? 'text-surface-300' : 'text-surface-500'}`}>Assembleia de Deus</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-1 lg:flex">
@@ -41,7 +51,7 @@ export function PublicLayout() {
                 to={link.path}
                 end={link.path === '/'}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors duration-200 xl:px-3 ${isActive ? 'bg-primary-50 text-primary-700' : 'text-surface-600 hover:bg-surface-100 hover:text-surface-950'}`
+                  `whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors duration-300 xl:px-3 ${overHero ? (isActive ? 'bg-white/10 text-white' : 'text-surface-200 hover:bg-white/10 hover:text-white') : isActive ? 'bg-primary-50 text-primary-700' : 'text-surface-600 hover:bg-surface-100 hover:text-surface-950'}`
                 }
               >
                 {link.label}
@@ -52,17 +62,17 @@ export function PublicLayout() {
             <button
               type="button"
               onClick={() => navigate('/membro/login')}
-              className={`${loginButtonBase} h-9 whitespace-nowrap rounded-full bg-primary-600 px-3.5 text-xs text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-glow active:translate-y-0 active:bg-primary-800`}
+              className={`${loginButtonBase} sheen h-9 whitespace-nowrap rounded-full bg-primary-600 px-3.5 text-xs text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-glow active:translate-y-0 active:bg-primary-800`}
             >
               <UserRound size={15} />
               <span>Área do membro</span>
               <ArrowRight size={15} />
             </button>
-            <button type="button" onClick={() => navigate('/login')} title="Acesso administrativo" aria-label="Acesso administrativo" className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-300 text-surface-500 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700"><ShieldCheck size={16} /></button>
+            <button type="button" onClick={() => navigate('/login')} title="Acesso administrativo" aria-label="Acesso administrativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><ShieldCheck size={16} /></button>
           </div>
           <button
             type="button"
-            className="rounded-lg p-2 text-surface-700 hover:bg-surface-100 lg:hidden"
+            className={`rounded-lg p-2 transition-colors duration-300 lg:hidden ${overHero ? 'text-white hover:bg-white/10' : 'text-surface-700 hover:bg-surface-100'}`}
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
             onClick={() => setOpen((value) => !value)}
           >

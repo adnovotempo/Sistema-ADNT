@@ -5,6 +5,7 @@ import { EnvironmentConfigurationScreen } from '@/components/common/EnvironmentC
 import { hasSupabaseConfiguration } from '@/lib/supabase';
 import { APP_BASE, assetUrl, installedAppHome, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
 import { captureInstallPrompt } from '@/lib/memberApp';
+import '@/lib/motion';
 import App from './App.tsx';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/plus-jakarta-sans';

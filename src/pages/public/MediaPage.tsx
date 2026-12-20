@@ -5,6 +5,7 @@ import {
   type SiteContent,
 } from "@/services/siteContent";
 import { YouTubePlayer } from "@/components/public/YouTubePlayer";
+import { PublicPageHero } from '@/components/public/PublicPageHero';
 export function MediaPage() {
   const [site, setSite] = useState<SiteContent>(defaultSite);
   const [loading, setLoading] = useState(true);
@@ -27,20 +28,11 @@ export function MediaPage() {
   }, []);
   return (
     <>
-      <section className="bg-surface-950 py-16 text-white">
-        <div className="container-page">
-          <p className="text-xs font-bold uppercase tracking-[.25em] text-primary-300">
-            AD Novo Tempo · Vídeos
-          </p>
-          <h1 className="mt-5 text-4xl font-extrabold sm:text-5xl">
-            A Palavra, onde você estiver.
-          </h1>
-          <p className="mt-5 max-w-xl leading-7 text-surface-300">
-            Acompanhe nossas transmissões e reveja mensagens e momentos da
-            igreja.
-          </p>
-        </div>
-      </section>
+      <PublicPageHero
+        eyebrow="AD Novo Tempo · Vídeos"
+        title="A Palavra, onde você estiver."
+        description="Acompanhe nossas transmissões e reveja mensagens e momentos da igreja."
+      />
       <div className="container-page space-y-14 py-14">
         {loading ? (
           <p>Carregando vídeos…</p>

@@ -1,6 +1,10 @@
 /* Fontes Inter e Plus Jakarta Sans são servidas pelo próprio site (main.tsx),
    sem enviar o endereço IP dos visitantes a serviços de terceiros. */
 
+/* Serifada dos títulos do site: os mesmos arquivos já servidos para os documentos. */
+@font-face { font-family: 'Cormorant Garamond'; src: url('/fonts/cormorant-garamond-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond'; src: url('/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -54,6 +58,19 @@
     animation: shimmer 1.6s linear infinite;
   }
 
+  /* Botões de chamada do site público. */
+  .cta {
+    @apply inline-flex h-12 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-6 text-sm font-bold transition-all duration-300 ease-spring active:scale-[0.97];
+  }
+  .cta-brand { @apply bg-primary-600 text-white shadow-glow hover:-translate-y-0.5 hover:bg-primary-500; }
+  .cta-light { @apply bg-white text-surface-950 shadow-soft hover:-translate-y-0.5 hover:shadow-elevated; }
+  .cta-dark { @apply bg-surface-950 text-white shadow-soft hover:-translate-y-0.5 hover:bg-surface-800; }
+  .cta-outline-light { @apply border border-white/25 text-white hover:border-white/70 hover:bg-white/10; }
+
+  /* Rótulo pequeno em caixa alta que abre cada capítulo. */
+  .eyebrow { @apply flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.26em]; }
+  .eyebrow::before { content: ''; @apply h-px w-9 shrink-0 bg-current opacity-70; }
+
   .text-gradient-brand {
     @apply bg-gradient-to-r from-primary-600 via-primary-500 to-accent-400 bg-clip-text text-transparent;
   }
@@ -97,6 +114,20 @@
 input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']):focus,
 textarea:focus { animation: field-focus 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 
+/* Brilho que atravessa o botão ao passar o mouse. */
+.sheen { position: relative; overflow: hidden; isolation: isolate; }
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-130%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.3), transparent);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sheen:hover:not(:disabled)::after { transform: translateX(130%) skewX(-18deg); }
+
 /* O aviso de carregamento só aparece se a tela realmente demorar. */
 .route-fallback { animation: fade-late 0.25s ease-out 0.25s backwards; }
 @keyframes fade-late { from { opacity: 0; } to { opacity: 1; } }
@@ -116,15 +147,16 @@ textarea:focus { animation: field-focus 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 /* "Reduzir movimento" ativo no aparelho: sem deslocamentos nem repetições, mas
    com esmaecimentos e mudanças de cor suaves, para a troca não ficar brusca. */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
+  html:not(.motion-full) { scroll-behavior: auto; }
+  html:not(.motion-full) *, html:not(.motion-full) *::before, html:not(.motion-full) *::after {
     transition-property: color, background-color, border-color, box-shadow, opacity, fill, stroke !important;
   }
-  .stagger > *, .animate-fade-in-up, .animate-scale-in, .animate-slide-up, .animate-slide-in-right {
+  html:not(.motion-full) :is(.stagger > *, .animate-fade-in-up, .animate-scale-in, .animate-slide-up, .animate-slide-in-right) {
     animation-name: fade-late !important;
   }
-  .animate-float, .animate-ping, .skeleton { animation: none !important; }
-  input:focus, textarea:focus { animation: none !important; }
+  html:not(.motion-full) :is(.animate-float, .animate-ping, .animate-breathe, .animate-spin-slow, .animate-scroll-cue, .skeleton) { animation: none !important; }
+  html:not(.motion-full) .sheen::after { display: none; }
+  html:not(.motion-full) :is(input, textarea):focus { animation: none !important; }
 }
 
 @layer utilities {
