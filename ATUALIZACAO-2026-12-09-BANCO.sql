@@ -112,44 +112,47 @@ GRANT EXECUTE ON FUNCTION public.excluir_revista_loja(uuid) TO authenticated;
 -- CATÁLOGO CPAD 2027
 -- ============================================================
 
-CREATE TEMP TABLE cpad_2027 (nome text, faixa text, tipo text, compra integer, venda integer, classes text[]) ON COMMIT DROP;
-INSERT INTO cpad_2027 VALUES
-  ('Lições Bíblicas Adultos',                       'adulto',          'Professor',            1799, 1800, ARRAY['sara', 'abraao']),
-  ('Lições Bíblicas Adultos',                       'adulto',          'Aluno',                1199, 1200, ARRAY['sara', 'abraao']),
-  ('Tornai para Mim e eu Tornarei para Vós',        'adulto',          'Livro de apoio',       1699, 1700, ARRAY['sara', 'abraao']),
-  ('Lições Bíblicas Jovens',                        'jovens',          'Professor',            1799, 1800, ARRAY['samuel']),
-  ('Lições Bíblicas Jovens',                        'jovens',          'Aluno',                1199, 1200, ARRAY['samuel']),
-  ('O Trono da Graça',                              'jovens',          'Livro de apoio',       1699, 1700, ARRAY['samuel']),
-  ('Lições Bíblicas Pré-Adolescentes',              'pre_adolescente', 'Professor',            1799, 1800, ARRAY['pre-adolescente']),
-  ('Lições Bíblicas Pré-Adolescentes',              'pre_adolescente', 'Aluno',                1199, 1200, ARRAY['pre-adolescente']),
-  ('Lições Bíblicas Primários',                     'primarios',       'Professor',            1549, 1600, ARRAY['primario']),
-  ('Lições Bíblicas Primários',                     'primarios',       'Aluno',                 949, 1000, ARRAY['primario']),
-  ('Livro de Visuais Primários',                    'primarios',       'Visuais do Professor', 3999, 4000, ARRAY['primario']),
-  ('Lições Bíblicas Maternal',                      'maternal',        'Professor',            1549, 1600, ARRAY['maternal']),
-  ('Lições Bíblicas Maternal',                      'maternal',        'Aluno',                 949, 1000, ARRAY['maternal']),
-  ('Livro de Visuais Maternal',                     'maternal',        'Visuais do Professor', 3999, 4000, ARRAY['maternal']),
-  ('Livro de Relatório para Escola Dominical',      'geral',           'Secretaria',           2495, 2500, ARRAY[]::text[]),
-  ('Caderneta de Frequência para Escola Dominical', 'geral',           'Secretaria',            699,  700, ARRAY[]::text[]);
+-- Tudo num bloco só (o SQL Editor do Supabase não mantém tabela temporária entre comandos).
+DO $$
+DECLARE x record; v_id uuid;
+BEGIN
+  FOR x IN SELECT * FROM (VALUES
+    ('Lições Bíblicas Adultos',                       'adulto',          'Professor',            1799, 1800, ARRAY['sara', 'abraao']),
+    ('Lições Bíblicas Adultos',                       'adulto',          'Aluno',                1199, 1200, ARRAY['sara', 'abraao']),
+    ('Tornai para Mim e eu Tornarei para Vós',        'adulto',          'Livro de apoio',       1699, 1700, ARRAY['sara', 'abraao']),
+    ('Lições Bíblicas Jovens',                        'jovens',          'Professor',            1799, 1800, ARRAY['samuel']),
+    ('Lições Bíblicas Jovens',                        'jovens',          'Aluno',                1199, 1200, ARRAY['samuel']),
+    ('O Trono da Graça',                              'jovens',          'Livro de apoio',       1699, 1700, ARRAY['samuel']),
+    ('Lições Bíblicas Pré-Adolescentes',              'pre_adolescente', 'Professor',            1799, 1800, ARRAY['pre-adolescente']),
+    ('Lições Bíblicas Pré-Adolescentes',              'pre_adolescente', 'Aluno',                1199, 1200, ARRAY['pre-adolescente']),
+    ('Lições Bíblicas Primários',                     'primarios',       'Professor',            1549, 1600, ARRAY['primario']),
+    ('Lições Bíblicas Primários',                     'primarios',       'Aluno',                 949, 1000, ARRAY['primario']),
+    ('Livro de Visuais Primários',                    'primarios',       'Visuais do Professor', 3999, 4000, ARRAY['primario']),
+    ('Lições Bíblicas Maternal',                      'maternal',        'Professor',            1549, 1600, ARRAY['maternal']),
+    ('Lições Bíblicas Maternal',                      'maternal',        'Aluno',                 949, 1000, ARRAY['maternal']),
+    ('Livro de Visuais Maternal',                     'maternal',        'Visuais do Professor', 3999, 4000, ARRAY['maternal']),
+    ('Livro de Relatório para Escola Dominical',      'geral',           'Secretaria',           2495, 2500, ARRAY[]::text[]),
+    ('Caderneta de Frequência para Escola Dominical', 'geral',           'Secretaria',            699,  700, ARRAY[]::text[])
+  ) AS v(nome, faixa, tipo, compra, venda, classes) LOOP
+    INSERT INTO public.loja_revistas (congregacao_id, nome, faixa_etaria, tipo, valor_compra_centavos, valor_venda_centavos)
+    SELECT c.id, x.nome, x.faixa, x.tipo, x.compra, x.venda FROM public.congregacoes c
+    ON CONFLICT (congregacao_id, nome, tipo) DO NOTHING;
 
-INSERT INTO public.loja_revistas (congregacao_id, nome, faixa_etaria, tipo, valor_compra_centavos, valor_venda_centavos)
-SELECT c.id, x.nome, x.faixa, x.tipo, x.compra, x.venda FROM public.congregacoes c CROSS JOIN cpad_2027 x
-ON CONFLICT (congregacao_id, nome, tipo) DO NOTHING;
+    -- Liga às classes pelo nome (sem acento e sem diferença de maiúsculas;
+    -- "pre-adolescente" também casa "Pré Adolescentes"). Não mexe em revista
+    -- que já tem classe marcada na tela.
+    INSERT INTO public.loja_revista_turmas (revista_id, turma_id)
+    SELECT r.id, t.id
+    FROM public.loja_revistas r
+    JOIN public.ensino_turmas t ON t.congregacao_id = r.congregacao_id AND t.tipo = 'ebd'
+    WHERE r.nome = x.nome AND r.tipo = x.tipo
+      AND EXISTS (SELECT 1 FROM unnest(x.classes) k WHERE
+        replace(translate(lower(t.nome), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc'), ' ', '-') LIKE '%' || k || '%')
+      AND NOT EXISTS (SELECT 1 FROM public.loja_revista_turmas lt WHERE lt.revista_id = r.id)
+    ON CONFLICT DO NOTHING;
+  END LOOP;
 
--- Liga as revistas às classes pelo nome (sem acento e sem diferença de maiúsculas;
--- "pre-adolescente" também casa "Pré Adolescentes").
-INSERT INTO public.loja_revista_turmas (revista_id, turma_id)
-SELECT r.id, t.id
-FROM cpad_2027 x
-JOIN public.loja_revistas r ON r.nome = x.nome AND r.tipo = x.tipo
-JOIN public.ensino_turmas t ON t.congregacao_id = r.congregacao_id AND t.tipo = 'ebd'
-WHERE EXISTS (SELECT 1 FROM unnest(x.classes) k WHERE
-  replace(translate(lower(t.nome), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc'), ' ', '-') LIKE '%' || k || '%')
-  -- Só liga revistas que ainda não têm classe (não mexe no que já foi marcado na tela).
-  AND NOT EXISTS (SELECT 1 FROM public.loja_revista_turmas lt WHERE lt.revista_id = r.id)
-ON CONFLICT DO NOTHING;
-
--- Leva o catálogo aos trimestres abertos.
-DO $$ DECLARE v_id uuid; BEGIN
+  -- Leva o catálogo aos trimestres abertos.
   FOR v_id IN SELECT id FROM public.congregacoes LOOP PERFORM public.ebd_sincronizar_congregacao(v_id); END LOOP;
 END $$;
 
