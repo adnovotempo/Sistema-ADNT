@@ -414,3 +414,6 @@ GRANT EXECUTE ON FUNCTION public.salvar_config_cartao(uuid, jsonb), public.carta
   public.controle_cartoes(uuid, text, text, integer, integer), public.emitir_cartao_membro(uuid) TO authenticated;
 
 COMMIT;
+
+-- Atualiza o esquema da API para as novas funções e tabelas aparecerem na hora.
+NOTIFY pgrst, 'reload schema';
