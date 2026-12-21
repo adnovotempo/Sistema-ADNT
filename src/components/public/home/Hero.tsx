@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useCalmMotion } from '@/lib/motion';
 import { EASE_OUT, MaskedLine } from '@/components/public/Scrolly';
+import { ClockDial } from '@/components/public/ClockDial';
 import { LOGO_URL } from '@/lib/appPaths';
 import { imageUrl, type SiteContent } from '@/services/siteContent';
 
@@ -17,32 +18,6 @@ const shortcuts = [
 function titleLines(title: string) {
   const parts = title.match(/[^.!?]+[.!?]*/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
   return parts.length >= 2 && parts.length <= 3 ? parts : [title];
-}
-
-const TICKS = Array.from({ length: 60 }, (_, index) => index);
-
-/** Mostrador de relógio em volta da chama: o "tempo" de Novo Tempo. */
-function Dial() {
-  return (
-    <svg viewBox="0 0 400 400" className="h-full w-full" fill="none">
-      <circle cx="200" cy="200" r="197" stroke="white" strokeOpacity="0.07" />
-      <circle cx="200" cy="200" r="148" stroke="white" strokeOpacity="0.05" />
-      {TICKS.map((tick) => {
-        const major = tick % 5 === 0;
-        return (
-          <line
-            key={tick}
-            x1="200" x2="200" y1={major ? 14 : 18} y2="28"
-            stroke={tick === 0 ? '#ec5727' : 'white'}
-            strokeOpacity={tick === 0 ? 1 : major ? 0.4 : 0.16}
-            strokeWidth={tick === 0 ? 2.5 : 1.25}
-            strokeLinecap="round"
-            transform={`rotate(${tick * 6} 200 200)`}
-          />
-        );
-      })}
-    </svg>
-  );
 }
 
 export function Hero({ site }: { site: SiteContent }) {
@@ -76,7 +51,7 @@ export function Hero({ site }: { site: SiteContent }) {
           <motion.div className="relative h-full w-full" style={reduce ? undefined : { y: artY, scale: artScale }}>
             <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgb(236_87_39/0.34),rgb(236_87_39/0.08)_55%,transparent)]" />
             <motion.div className="absolute inset-0" style={reduce ? undefined : { rotate: dialTurn }}>
-              <div className="h-full w-full animate-spin-slow"><Dial /></div>
+              <div className="h-full w-full animate-spin-slow"><ClockDial /></div>
             </motion.div>
             <div className="absolute inset-0 flex items-center justify-center">
               <img src={LOGO_URL} alt="" className="h-[56%] w-auto animate-breathe object-contain drop-shadow-[0_0_56px_rgb(236_87_39/0.5)]" />

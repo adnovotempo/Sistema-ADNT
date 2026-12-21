@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { CountUp } from '@/components/ui/CountUp';
 import { useDashboardResource } from '@/hooks/useDashboardResource';
 import { loadDashboardCards, loadDashboardClasses, loadDashboardFinance, loadDashboardPending, loadDashboardPeople } from '@/services/dashboard';
 import { birthdayWhatsApp } from '@/utils/birthday';
@@ -21,7 +22,7 @@ export function Metric({ label, value, hint, icon: Icon, tone = 'neutral' }: { l
       <p className="text-[13px] font-medium text-surface-500">{label}</p>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-100 text-surface-500 ring-1 ring-inset ring-black/[0.04] transition-colors duration-200 group-hover:bg-primary-50 group-hover:text-primary-600"><Icon size={17} strokeWidth={2} /></span>
     </div>
-    <p className={`mt-3 break-words font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.03em] tabular-nums sm:text-4xl ${accent || 'text-surface-950'}`}>{typeof value === 'number' ? integer.format(value) : value}</p>
+    <p className={`mt-3 break-words font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.03em] tabular-nums sm:text-4xl ${accent || 'text-surface-950'}`}>{typeof value === 'number' ? <CountUp value={value} format={integer.format} /> : value}</p>
     <p className="mt-2 text-[13px] leading-5 text-surface-500">{hint}</p>
   </Card>;
 }
@@ -41,7 +42,7 @@ function SectionLink({ to, children }: { to: string; children: ReactNode }) {
 }
 
 function ResourceState({ loading, error, retry, label, children }: { loading: boolean; error: boolean; retry: () => void; label: string; children: ReactNode }) {
-  if (loading) return <Card className="p-6" role="status" aria-label={`Carregando ${label}`}><div className="h-5 w-40 animate-pulse rounded bg-surface-100" /><div className="mt-5 h-48 animate-pulse rounded-xl bg-surface-100" /><p className="mt-3 text-sm text-surface-600">Carregando {label}…</p></Card>;
+  if (loading) return <Card className="p-6" role="status" aria-label={`Carregando ${label}`}><div className="skeleton h-5 w-40" /><div className="skeleton mt-5 h-48 rounded-xl" /><p className="mt-3 text-sm text-surface-600">Carregando {label}…</p></Card>;
   if (error) return <Card className="p-6"><p role="alert" className="text-sm text-error-700">Não foi possível carregar {label}. Os demais indicadores continuam disponíveis.</p><Button variant="outline" className="mt-4" onClick={retry}>Tentar novamente</Button></Card>;
   return <>{children}</>;
 }
