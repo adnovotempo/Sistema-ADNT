@@ -58,6 +58,7 @@ export function LoginPage() {
   return (
     <AuthShell
       area="Assembleia de Deus"
+      mobileTitle="Acesso administrativo"
       eyebrow="Área administrativa"
       title="Cuidar da igreja também é"
       accent="uma forma de servir."

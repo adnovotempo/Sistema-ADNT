@@ -1,9 +1,9 @@
 import { assetUrl } from '@/lib/appPaths';
 
-// O manifesto de cada aplicativo só é colocado na página depois da entrada:
-// o do Portal do Membro dentro do portal e o da área administrativa só para
-// quem tem acesso a ela. Sem manifesto, o navegador não oferece a instalação
-// do site público.
+// O manifesto de cada aplicativo só é colocado nas páginas dele: o do Portal
+// do Membro dentro do portal e na página pública de instalação (/membro/app),
+// e o da área administrativa só para quem tem acesso a ela. Sem manifesto, o
+// navegador não oferece a instalação no restante do site público.
 
 export interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;

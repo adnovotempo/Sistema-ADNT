@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { PageTransition } from '@/components/common/PageTransition';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { DATA_PROTECTION_CONTACT, LEGAL_ENTITY } from '@/config/legal';
-import { ArrowRight, Church, Menu, ShieldCheck, UserRound, X } from 'lucide-react';
+import { ArrowRight, Church, Menu, ShieldCheck, Smartphone, UserRound, X } from 'lucide-react';
 
 const links = [
   { label: 'Início', path: '/' },
@@ -68,6 +68,7 @@ export function PublicLayout() {
               <span>Área do membro</span>
               <ArrowRight size={15} />
             </button>
+            <button type="button" onClick={() => navigate('/membro/app')} title="Baixar o aplicativo" aria-label="Baixar o aplicativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><Smartphone size={16} /></button>
             <button type="button" onClick={() => navigate('/login')} title="Acesso administrativo" aria-label="Acesso administrativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><ShieldCheck size={16} /></button>
           </div>
           <button
@@ -107,6 +108,7 @@ export function PublicLayout() {
                 <span>Área do membro</span>
                 <ArrowRight size={15} />
               </button>
+              <button type="button" onClick={() => { setOpen(false); navigate('/membro/app'); }} className={`${loginButtonBase} h-10 w-full rounded-lg border border-primary-200 bg-primary-50 px-4 text-sm text-primary-800 hover:bg-primary-100`}><Smartphone size={16} />Baixar o aplicativo</button>
               <button type="button" onClick={() => { setOpen(false); navigate('/login'); }} className={`${loginButtonBase} h-10 w-full rounded-lg border border-surface-300 px-4 text-sm text-surface-600 hover:bg-surface-50 hover:text-surface-950`}><ShieldCheck size={16} />Acesso administrativo</button>
             </nav>
           </div>
@@ -137,6 +139,7 @@ export function PublicLayout() {
                   {link.label}
                 </Link>
               ))}
+              <Link to="/membro/app" className="transition hover:text-white">Aplicativo</Link>
             </div>
           </div>
           <div>

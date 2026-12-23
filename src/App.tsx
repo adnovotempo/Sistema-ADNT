@@ -40,6 +40,7 @@ import { ChurchPage } from '@/pages/public/ChurchPage';
 import { CongregationsPage } from '@/pages/public/CongregationsPage';
 import { ContactPage } from '@/pages/public/ContactPage';
 import { HomePage } from '@/pages/public/HomePage';
+import { APP_DOWNLOAD_PATH, AppDownloadPage } from '@/pages/public/AppDownloadPage';
 import { MissionsPage } from '@/pages/public/MissionsPage';
 import { PublicRegistrationPage } from '@/pages/public/PublicRegistrationPage';
 import { PublicVisitorRegistrationPage } from '@/pages/public/PublicVisitorRegistrationPage';
@@ -347,6 +348,9 @@ function App() {
                             element={<PublicRegistrationPage />}
                           />
                           <Route path="/cadastro/visitantes/:congregacao" element={<PublicVisitorRegistrationPage />} />
+                          <Route path={APP_DOWNLOAD_PATH} element={<AppDownloadPage />} />
+                          {/* Endereço curto para divulgar; a página fica no endereço do Portal. */}
+                          <Route path="/app" element={<Navigate to={APP_DOWNLOAD_PATH} replace />} />
                           <Route path="/privacidade" element={<PrivacyPolicyPage />} />
                           <Route path="/termos" element={<TermsOfUsePage />} />
                         </Route>

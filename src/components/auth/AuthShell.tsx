@@ -10,6 +10,8 @@ import { useCalmMotion } from '@/lib/motion';
 interface AuthShellProps {
   /** Linha abaixo do nome da igreja, ao lado do logotipo. */
   area: string;
+  /** Nome da área no celular, onde o painel escuro não aparece. */
+  mobileTitle: string;
   eyebrow: string;
   /** Frase do painel escuro; `accent` é o trecho final, em laranja. */
   title: string;
@@ -20,8 +22,12 @@ interface AuthShellProps {
   children: ReactNode;
 }
 
-/** Moldura das telas de acesso (administrativo e Portal do Membro), com a identidade do site. */
-export function AuthShell({ area, eyebrow, title, accent, description, footnote, children }: AuthShellProps) {
+/**
+ * Moldura das telas de acesso (administrativo e Portal do Membro). No
+ * computador, o painel escuro com a identidade do site fica ao lado do
+ * formulário; no celular aparece só o formulário, para entrar sem rolar a tela.
+ */
+export function AuthShell({ area, mobileTitle, eyebrow, title, accent, description, footnote, children }: AuthShellProps) {
   const calm = useCalmMotion();
   const rise = (delay: number) => ({
     initial: { opacity: 0, y: calm ? 0 : 18 },
@@ -30,9 +36,9 @@ export function AuthShell({ area, eyebrow, title, accent, description, footnote,
   });
 
   return (
-    <main className="grid min-h-screen grid-rows-[auto_1fr] bg-white lg:grid-cols-[0.92fr_1.08fr] lg:grid-rows-1">
-      <section className="relative isolate overflow-hidden bg-surface-950 px-5 pb-9 pt-6 text-white sm:px-8 lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-[30%] -top-[36%] -z-10 aspect-square w-[82%] sm:-right-[12%] sm:-top-[60%] sm:w-[56%] lg:-bottom-[16%] lg:-right-[34%] lg:top-auto lg:w-[104%]">
+    <main className="grid min-h-screen bg-white lg:grid-cols-[0.92fr_1.08fr]">
+      <section className="relative isolate hidden overflow-hidden bg-surface-950 p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[16%] -right-[34%] -z-10 aspect-square w-[104%]">
           <motion.div className="relative h-full w-full" initial={{ opacity: 0, scale: calm ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.6, ease: EASE_OUT, delay: 0.1 }}>
             <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(closest-side,rgb(236_87_39/0.28),rgb(236_87_39/0.07)_55%,transparent)]" />
             <div className="absolute inset-0 animate-spin-slow"><ClockDial /></div>
@@ -40,22 +46,26 @@ export function AuthShell({ area, eyebrow, title, accent, description, footnote,
         </div>
 
         <Link to="/" className="relative flex w-fit items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
-          <img src={LOGO_URL} alt="" className="h-10 w-auto object-contain brightness-0 invert lg:h-12" />
+          <img src={LOGO_URL} alt="" className="h-12 w-auto object-contain brightness-0 invert" />
           <span><span className="block font-display font-extrabold">AD Novo Tempo</span><span className="block text-xs text-surface-400">{area}</span></span>
         </Link>
 
-        <div className="relative mt-9 max-w-md lg:mt-0 lg:pb-10">
+        <div className="relative max-w-md pb-10">
           <motion.p {...rise(0.15)} className="eyebrow text-primary-400">{eyebrow}</motion.p>
-          <motion.h1 {...rise(0.25)} className="mt-4 font-serif text-[2.15rem] font-semibold leading-[1.04] tracking-tight sm:text-5xl lg:mt-6 xl:text-6xl">{title} <span className="text-primary-400">{accent}</span></motion.h1>
-          <motion.p {...rise(0.4)} className="mt-4 hidden text-sm leading-7 text-surface-300 sm:block lg:mt-6">{description}</motion.p>
+          <motion.h1 {...rise(0.25)} className="mt-6 font-serif text-5xl font-semibold leading-[1.04] tracking-tight xl:text-6xl">{title} <span className="text-primary-400">{accent}</span></motion.h1>
+          <motion.p {...rise(0.4)} className="mt-6 text-sm leading-7 text-surface-300">{description}</motion.p>
         </div>
 
-        <p className="relative hidden text-xs text-surface-500 lg:block">{footnote}</p>
+        <p className="relative text-xs text-surface-500">{footnote}</p>
       </section>
 
-      <section className="flex items-start justify-center px-5 py-9 sm:px-8 lg:items-center lg:py-12">
+      <section className="flex items-center justify-center px-5 py-8 sm:px-8 lg:py-12">
         <div className="stagger w-full max-w-md">
-          {!isStandaloneDisplay() && <Link to="/" className="mb-9 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700 lg:mb-12"><ArrowLeft size={16} />Voltar ao site</Link>}
+          {!isStandaloneDisplay() && <Link to="/" className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700 lg:mb-12"><ArrowLeft size={16} />Voltar ao site</Link>}
+          <div className="mb-7 flex items-center gap-3 lg:hidden">
+            <img src={LOGO_URL} alt="AD Novo Tempo" className="h-11 w-auto object-contain" />
+            <p className="font-display text-lg font-extrabold text-surface-950">{mobileTitle}</p>
+          </div>
           {children}
         </div>
       </section>
