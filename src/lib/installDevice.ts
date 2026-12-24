@@ -7,6 +7,8 @@ export function detectInstallDevice(): InstallDevice {
   if (/android/i.test(agent)) return 'android';
   // O iPad se apresenta como Mac: a diferença é a tela de toque.
   if (/iphone|ipad|ipod/i.test(agent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  // Android com "versão para computador" ligada se apresenta como Linux de mesa.
+  if (/Linux/i.test(agent) && !/CrOS/i.test(agent) && navigator.maxTouchPoints > 1) return 'android';
   return 'desktop';
 }
 
