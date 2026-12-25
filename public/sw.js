@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adnt-app-v30-gestao';
+const CACHE_NAME = 'adnt-app-v31-icones';
 // Caminhos relativos ao local do service worker: funciona na raiz (Netlify)
 // e em subpastas (GitHub Pages).
 const BASE = new URL('./', self.location.href);
