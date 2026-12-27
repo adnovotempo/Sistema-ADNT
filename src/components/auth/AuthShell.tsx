@@ -61,7 +61,7 @@ export function AuthShell({ area, mobileTitle, eyebrow, title, accent, descripti
 
       <section className="flex items-center justify-center px-5 py-8 sm:px-8 lg:py-12">
         <div className="stagger w-full max-w-md">
-          {!isStandaloneDisplay() && <Link to="/" className="mb-7 inline-flex items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700 lg:mb-12"><ArrowLeft size={16} />Voltar ao site</Link>}
+          {!isStandaloneDisplay() && <Link to="/" className="-mt-3 mb-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-surface-600 transition hover:text-primary-700 lg:mb-9"><ArrowLeft size={16} />Voltar ao site</Link>}
           <div className="mb-7 flex items-center gap-3 lg:hidden">
             <img src={LOGO_URL} alt="AD Novo Tempo" className="h-11 w-auto object-contain" />
             <p className="font-display text-lg font-extrabold text-surface-950">{mobileTitle}</p>

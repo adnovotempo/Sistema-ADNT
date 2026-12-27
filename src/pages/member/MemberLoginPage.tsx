@@ -76,8 +76,8 @@ export function MemberLoginPage() {
       <p className="mt-3 text-sm leading-6 text-surface-600">Use o e-mail convidado pela secretaria e sua senha pessoal.</p>
       <form onSubmit={(event) => void handleSubmit(event)} className="mt-8 space-y-5"><Input label="E-mail" type="email" name="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" icon={<Mail size={17} />} /><Input label="Senha" type="password" name="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Digite sua senha" icon={<LockKeyhole size={17} />} error={error ?? undefined} /><Button type="submit" fullWidth size="lg" loading={loading} className="sheen">Entrar</Button></form>
       <p className="mt-8 text-center text-xs leading-5 text-surface-500">Ainda não possui acesso? Solicite o convite à secretaria da igreja.</p>
-      {!isStandaloneDisplay() && <p className="mt-5 text-center"><Link to="/membro/app" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-700 hover:text-primary-800"><Smartphone size={15} />Instalar o aplicativo no celular</Link></p>}
-      {!isStandaloneDisplay() && <p className="mt-4 text-center"><Link to="/login" className="text-xs font-semibold text-surface-500 hover:text-primary-700">Acesso administrativo</Link></p>}
+      {!isStandaloneDisplay() && <p className="mt-2 text-center"><Link to="/membro/app" className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-sm font-bold text-primary-700 hover:text-primary-800"><Smartphone size={15} />Instalar o aplicativo no celular</Link></p>}
+      {!isStandaloneDisplay() && <p className="-mt-2 text-center"><Link to="/login" className="inline-flex min-h-[40px] items-center px-2 text-xs font-semibold text-surface-500 hover:text-primary-700">Acesso administrativo</Link></p>}
       <LegalLinks className="mt-6 justify-center text-xs text-surface-500" />
     </AuthShell>
   );

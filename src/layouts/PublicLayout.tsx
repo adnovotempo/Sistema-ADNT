@@ -73,7 +73,7 @@ export function PublicLayout() {
           </div>
           <button
             type="button"
-            className={`rounded-lg p-2 transition-colors duration-300 lg:hidden ${overHero ? 'text-white hover:bg-white/10' : 'text-surface-700 hover:bg-surface-100'}`}
+            className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-300 lg:hidden ${overHero ? 'text-white hover:bg-white/10' : 'text-surface-700 hover:bg-surface-100'}`}
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
             onClick={() => setOpen((value) => !value)}
           >
@@ -133,13 +133,13 @@ export function PublicLayout() {
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-400">Navegação</p>
-            <div className="mt-4 flex flex-col gap-2 text-sm text-surface-400">
+            <div className="mt-2.5 flex flex-col text-sm text-surface-400">
               {links.slice(1).map((link) => (
-                <Link key={link.path} to={link.path} className="transition hover:text-white">
+                <Link key={link.path} to={link.path} className="py-1.5 transition hover:text-white">
                   {link.label}
                 </Link>
               ))}
-              <Link to="/membro/app" className="transition hover:text-white">Aplicativo</Link>
+              <Link to="/membro/app" className="py-1.5 transition hover:text-white">Aplicativo</Link>
             </div>
           </div>
           <div>

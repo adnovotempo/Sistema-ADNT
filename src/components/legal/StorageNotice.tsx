@@ -23,11 +23,11 @@ export function StorageNotice() {
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700"><Cookie size={18} /></span>
         <p className="flex-1 text-xs leading-5 text-surface-600">
           Usamos apenas armazenamento <strong className="text-surface-900">essencial</strong> para login e funcionamento do site — sem cookies de publicidade ou rastreamento.{' '}
-          <Link to="/privacidade" onClick={close} className="font-semibold text-primary-700 underline underline-offset-2">Saiba mais</Link>
+          <Link to="/privacidade" onClick={close} className="-my-2.5 inline-block py-2.5 font-semibold text-primary-700 underline underline-offset-2">Saiba mais</Link>
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" onClick={close} className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white shadow-soft transition hover:bg-primary-700 active:scale-95">Entendi</button>
-          <button type="button" onClick={close} aria-label="Fechar aviso" className="rounded-lg p-1.5 text-surface-400 transition hover:bg-surface-100 hover:text-surface-700"><X size={16} /></button>
+          <button type="button" onClick={close} className="min-h-[40px] rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white shadow-soft transition hover:bg-primary-700 active:scale-95">Entendi</button>
+          <button type="button" onClick={close} aria-label="Fechar aviso" className="flex h-10 w-10 items-center justify-center rounded-lg text-surface-400 transition hover:bg-surface-100 hover:text-surface-700"><X size={16} /></button>
         </div>
       </div>
     </div>
