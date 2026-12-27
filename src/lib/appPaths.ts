@@ -17,7 +17,10 @@ export function absoluteAppUrl(path: string): string {
   return new URL(assetUrl(path), window.location.origin).toString();
 }
 
-export const LOGO_URL = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
+/** Logo leve (45 KB), para as telas: cabeçalhos, abertura, página inicial. */
+export const LOGO_URL = assetUrl('/logo-adnt.png');
+/** Logo em alta resolução (381 KB), só para o que vai para impressão: documentos e certificados. */
+export const LOGO_PRINT_URL = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
 
 /** Áreas instaláveis como aplicativo: o Portal do Membro e a área administrativa. */
 export const MEMBER_APP_PATH = '/membro';

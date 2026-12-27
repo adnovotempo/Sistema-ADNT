@@ -1,11 +1,11 @@
-import { LOGO_URL, assetUrl } from '@/lib/appPaths';
+import { LOGO_PRINT_URL, assetUrl } from '@/lib/appPaths';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GeneratedDocumentData } from '@/types/documentGeneration';
 import { PESSOA_ESTADO_CIVIL_LABELS, PESSOA_STATUS_LABELS } from '@/types/pessoa';
 import { isoDateToBrazilian } from '@/utils/date';
 import './generatedDocument.css';
 
-const logo = LOGO_URL;
+const logo = LOGO_PRINT_URL;
 function longDate(iso: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${iso}T12:00:00`)) : 'Data a informar';
 }

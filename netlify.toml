@@ -1,3 +1,5 @@
+# Como o Netlify monta o site. As rotas ficam em public/_redirects e as regras
+# de cache e de proteção em public/_headers (um lugar só para cada coisa).
 [build]
   command = "npm run build"
   publish = "dist"
@@ -5,32 +7,3 @@
 [build.environment]
   NODE_VERSION = "20"
   NPM_FLAGS = "--include=optional"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-[[headers]]
-  for = "/index.html"
-
-  [headers.values]
-    Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-  for = "/sw.js"
-
-  [headers.values]
-    Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-  for = "/manifest.webmanifest"
-
-  [headers.values]
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/assets/*"
-
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"

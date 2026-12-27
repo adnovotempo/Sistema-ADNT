@@ -1,0 +1,11 @@
+# AD Novo Tempo - Assembleia de Deus
+# O site público pode aparecer na busca; as áreas com login, não.
+User-agent: *
+Allow: /
+Allow: /membro/app
+Disallow: /dashboard
+Disallow: /login
+Disallow: /membro
+Disallow: /cadastro
+
+Sitemap: https://sistemanovotempo.netlify.app/sitemap.xml

@@ -1,5 +1,6 @@
-// Gera os ícones dos dois aplicativos (Portal do Membro e Gestão) a partir do
-// logo com fundo transparente.
+// Gera, a partir do logo com fundo transparente, os ícones dos dois
+// aplicativos (Portal do Membro e Gestão), o logo leve usado nas telas, o
+// ícone da aba do navegador e o ícone pequeno das notificações.
 //
 //   node scripts/gerar-icones-app.mjs
 //
@@ -52,26 +53,21 @@ function limitesDaChama() {
 
 const chama = limitesDaChama();
 
-/** Desenha a chama centralizada sobre o fundo, reduzindo pela média da área. */
-function desenhar(tamanho, fundo, proporcao) {
-  const saida = new PNG({ width: tamanho, height: tamanho });
-  for (let i = 0; i < saida.data.length; i += 4) {
-    saida.data[i] = fundo[0];
-    saida.data[i + 1] = fundo[1];
-    saida.data[i + 2] = fundo[2];
-    saida.data[i + 3] = 255;
-  }
-
-  const escala = (tamanho * proporcao) / chama.h; // pixels de saída por pixel do logo
+/**
+ * Reduz a chama pela média da área e entrega cada ponto ao `pintar`:
+ * cor (0-255, já sem o efeito da transparência) e cobertura (0-1).
+ */
+function reduzir(larguraTotal, alturaTotal, alturaDaChama, pintar) {
+  const escala = alturaDaChama / chama.h; // pixels de saída por pixel do logo
   const passo = 1 / escala;
-  const esquerda = (tamanho - chama.w * escala) / 2;
-  const topo = (tamanho - chama.h * escala) / 2;
+  const esquerda = (larguraTotal - chama.w * escala) / 2;
+  const topo = (alturaTotal - chama.h * escala) / 2;
   const area = passo * passo;
 
-  for (let dy = Math.max(0, Math.floor(topo)); dy < Math.min(tamanho, Math.ceil(topo + chama.h * escala)); dy += 1) {
+  for (let dy = Math.max(0, Math.floor(topo)); dy < Math.min(alturaTotal, Math.ceil(topo + chama.h * escala)); dy += 1) {
     const sy0 = chama.y + (dy - topo) * passo;
     const sy1 = sy0 + passo;
-    for (let dx = Math.max(0, Math.floor(esquerda)); dx < Math.min(tamanho, Math.ceil(esquerda + chama.w * escala)); dx += 1) {
+    for (let dx = Math.max(0, Math.floor(esquerda)); dx < Math.min(larguraTotal, Math.ceil(esquerda + chama.w * escala)); dx += 1) {
       const sx0 = chama.x + (dx - esquerda) * passo;
       const sx1 = sx0 + passo;
       let r = 0, g = 0, b = 0, a = 0;
@@ -89,20 +85,68 @@ function desenhar(tamanho, fundo, proporcao) {
           a += alfa;
         }
       }
-      const cobertura = Math.min(1, a / area);
-      if (cobertura <= 0) continue;
-      const o = (dy * tamanho + dx) * 4;
-      saida.data[o] = Math.round(r / area + fundo[0] * (1 - cobertura));
-      saida.data[o + 1] = Math.round(g / area + fundo[1] * (1 - cobertura));
-      saida.data[o + 2] = Math.round(b / area + fundo[2] * (1 - cobertura));
+      if (a <= 0) continue;
+      pintar(dx, dy, r / a, g / a, b / a, Math.min(1, a / area));
     }
   }
+}
+
+/** Ícone de aplicativo: a chama centralizada sobre um fundo sólido. */
+function desenhar(tamanho, fundo, proporcao) {
+  const saida = new PNG({ width: tamanho, height: tamanho });
+  for (let i = 0; i < saida.data.length; i += 4) {
+    saida.data[i] = fundo[0];
+    saida.data[i + 1] = fundo[1];
+    saida.data[i + 2] = fundo[2];
+    saida.data[i + 3] = 255;
+  }
+  reduzir(tamanho, tamanho, tamanho * proporcao, (x, y, r, g, b, cobertura) => {
+    const o = (y * tamanho + x) * 4;
+    saida.data[o] = Math.round(r * cobertura + fundo[0] * (1 - cobertura));
+    saida.data[o + 1] = Math.round(g * cobertura + fundo[1] * (1 - cobertura));
+    saida.data[o + 2] = Math.round(b * cobertura + fundo[2] * (1 - cobertura));
+  });
   // Sem canal de transparência: o ícone sai totalmente opaco.
   return PNG.sync.write(saida, { colorType: 2, inputHasAlpha: true, deflateLevel: 9 });
 }
 
-for (const [arquivo, tamanho, fundo, proporcao] of ICONES) {
-  const png = desenhar(tamanho, fundo, proporcao);
-  writeFileSync(new URL(arquivo, PUBLIC), png);
-  console.log(`${arquivo}  ${tamanho}x${tamanho}  ${(png.length / 1024).toFixed(1)} KB`);
+/**
+ * Chama com fundo transparente. `passoCor` arredonda levemente as cores para o
+ * arquivo ficar menor (4 não deixa faixas visíveis no degradê). `silhueta`
+ * pinta tudo de branco: o Android usa só o contorno no ícone da notificação.
+ */
+function desenharTransparente(largura, altura, alturaDaChama, { passoCor = 1, silhueta = false } = {}) {
+  const saida = new PNG({ width: largura, height: altura });
+  const arredondar = (valor) => Math.min(255, Math.round(valor / passoCor) * passoCor);
+  reduzir(largura, altura, alturaDaChama, (x, y, r, g, b, cobertura) => {
+    const o = (y * largura + x) * 4;
+    saida.data[o] = silhueta ? 255 : arredondar(r);
+    saida.data[o + 1] = silhueta ? 255 : arredondar(g);
+    saida.data[o + 2] = silhueta ? 255 : arredondar(b);
+    const alfa = Math.round(cobertura * 255);
+    saida.data[o + 3] = alfa >= 250 ? 255 : Math.min(255, Math.round(alfa / (passoCor * 2)) * passoCor * 2);
+  });
+  return PNG.sync.write(saida, { deflateLevel: 9 });
 }
+
+function gravar(arquivo, png, medida) {
+  writeFileSync(new URL(arquivo, PUBLIC), png);
+  console.log(`${arquivo}  ${medida}  ${(png.length / 1024).toFixed(1)} KB`);
+}
+
+for (const [arquivo, tamanho, fundo, proporcao] of ICONES) {
+  gravar(arquivo, desenhar(tamanho, fundo, proporcao), `${tamanho}x${tamanho}`);
+}
+
+// Logo leve para as telas (cabeçalhos, abertura, página inicial). O arquivo
+// grande continua sendo usado no que vai para impressão: documentos, cartões
+// e relatórios.
+const ALTURA_LOGO = 512;
+const larguraLogo = Math.round((chama.w / chama.h) * ALTURA_LOGO) + 8;
+gravar('logo-adnt.png', desenharTransparente(larguraLogo, ALTURA_LOGO + 8, ALTURA_LOGO, { passoCor: 4 }), `${larguraLogo}x${ALTURA_LOGO + 8}`);
+
+// Ícone da aba do navegador: quadrado, fundo transparente.
+gravar('favicon.png', desenharTransparente(96, 96, 90), '96x96');
+
+// Ícone pequeno das notificações (barra de cima do Android): só o contorno.
+gravar('icons/badge-96.png', desenharTransparente(96, 96, 80, { silhueta: true }), '96x96');

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'adnt-app-v31-icones';
+const CACHE_NAME = 'adnt-app-v32-logo-leve';
 // Caminhos relativos ao local do service worker: funciona na raiz (Netlify)
 // e em subpastas (GitHub Pages).
 const BASE = new URL('./', self.location.href);
 const at = (path) => new URL(path.replace(/^\/+/, ''), BASE).href;
 const INDEX = at('index.html');
-const APP_SHELL = [at('membro.webmanifest'), at('admin.webmanifest'), at('Logo_AD_Novo_Tempo_transparente.png'), at('icons/icon-192.png'), at('icons/icon-512.png')];
+const APP_SHELL = [at('membro.webmanifest'), at('admin.webmanifest'), at('logo-adnt.png'), at('icons/icon-192.png'), at('icons/icon-512.png')];
 
 self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (event) => { event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim())); });
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let payload = { title: 'Portal do Membro · AD Novo Tempo', body: 'Você recebeu uma nova notificação.', url: '/membro' };
   try { payload = { ...payload, ...event.data.json() }; } catch { /* usa a mensagem padrão */ }
-  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, icon: at('icons/icon-192.png'), badge: at('icons/icon-192.png'), data: { url: payload.url }, tag: payload.tag }));
+  event.waitUntil(self.registration.showNotification(payload.title, { body: payload.body, icon: at('icons/icon-192.png'), badge: at('icons/badge-96.png'), data: { url: payload.url }, tag: payload.tag }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
