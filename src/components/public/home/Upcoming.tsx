@@ -1,6 +1,9 @@
 import { ArrowRight, Clock3, MapPin, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Reveal } from '@/components/public/Scrolly';
+import { WeeklyServices } from '@/components/public/WeeklyServices';
+import type { FixedService } from '@/services/siteContent';
+import type { Congregacao } from '@/types/congregation';
 import type { PublicAgendaEvent } from '@/types/agenda';
 import { AGENDA_TYPE_LABELS } from '@/types/agenda';
 import { formatCongregationLabel } from '@/utils/format';
@@ -11,8 +14,14 @@ const monthShort = new Intl.DateTimeFormat('pt-BR', { month: 'short', ...zone })
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', ...zone });
 const hour = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', ...zone });
 
-/** Os próximos encontros publicados na agenda. */
-export function Upcoming({ events }: { events: PublicAgendaEvent[] }) {
+interface UpcomingProps {
+  events: PublicAgendaEvent[];
+  services: FixedService[];
+  congregacoes: Congregacao[];
+}
+
+/** Os cultos fixos da semana e os próximos encontros publicados na agenda. */
+export function Upcoming({ events, services, congregacoes }: UpcomingProps) {
   return (
     <section id="agenda" className="scroll-mt-[76px] bg-paper py-24 lg:py-32">
       <div className="container-page">
@@ -25,7 +34,13 @@ export function Upcoming({ events }: { events: PublicAgendaEvent[] }) {
             Ver a agenda completa <ArrowRight size={17} className="transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </Reveal>
-        <ol className="mt-12 border-t border-surface-950/10">
+        {services.length > 0 && (
+          <Reveal className="mt-12">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-surface-500">Toda semana</p>
+            <WeeklyServices services={services} congregacoes={congregacoes} className="mt-5" />
+          </Reveal>
+        )}
+        {events.length > 0 && <ol className="mt-12 border-t border-surface-950/10">
           {events.map((event, index) => {
             const start = new Date(event.data_inicio);
             return (
@@ -52,7 +67,7 @@ export function Upcoming({ events }: { events: PublicAgendaEvent[] }) {
               </li>
             );
           })}
-        </ol>
+        </ol>}
       </div>
     </section>
   );

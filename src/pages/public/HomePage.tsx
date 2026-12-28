@@ -11,12 +11,13 @@ import { Upcoming } from '@/components/public/home/Upcoming';
 import { Values } from '@/components/public/home/Values';
 import { useCongregation } from '@/hooks/useCongregation';
 import { listPublicAgendaEvents } from '@/services/agenda';
-import { defaultSite, getSiteContent, imageUrl, youtubeId, type SiteContent } from '@/services/siteContent';
+import { defaultSite, fixedServices, getSiteContent, imageUrl, youtubeId, type SiteContent } from '@/services/siteContent';
 import type { PublicAgendaEvent } from '@/types/agenda';
 
 /**
- * Página inicial em capítulos, conduzida pela rolagem. Agenda, vídeos e fotos
- * só aparecem quando há conteúdo publicado.
+ * Página inicial em capítulos, conduzida pela rolagem. Vídeos e fotos só
+ * aparecem quando há conteúdo publicado; a agenda aparece quando há evento ou
+ * culto fixo da semana cadastrado.
  */
 export function HomePage() {
   const { congregacoes, loading, error, refreshCongregacoes } = useCongregation();
@@ -36,7 +37,8 @@ export function HomePage() {
 
   const photos = useMemo(() => site.fotos.filter((photo) => imageUrl(photo.url)), [site.fotos]);
   const hasVideo = Boolean(youtubeId(site.live_url || site.videos[0]?.url || ''));
-  const hasEvents = events.length > 0;
+  const services = useMemo(() => fixedServices(site), [site]);
+  const hasEvents = events.length > 0 || services.length > 0;
   const hasPhotos = photos.length > 0;
 
   const chapters = useMemo<Chapter[]>(() => [
@@ -58,7 +60,7 @@ export function HomePage() {
       <Hero site={site} />
       <Manifesto />
       <Values />
-      {hasEvents && <Upcoming events={events} />}
+      {hasEvents && <Upcoming events={events} services={services} congregacoes={congregacoes} />}
       {hasVideo && <Messages site={site} />}
       {hasPhotos && <Gallery photos={photos} />}
       <Congregations congregacoes={congregacoes} loading={loading} error={error} onRetry={() => void refreshCongregacoes()} />

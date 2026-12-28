@@ -4,6 +4,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PublicPageHero } from '@/components/public/PublicPageHero';
+import { WeeklyServices } from '@/components/public/WeeklyServices';
+import { useCongregation } from '@/hooks/useCongregation';
+import { fixedServices, getSiteContent, type FixedService } from '@/services/siteContent';
 import { listPublicAgendaEvents } from '@/services/agenda';
 import type { PublicAgendaEvent } from '@/types/agenda';
 import { AGENDA_TYPE_LABELS } from '@/types/agenda';
@@ -19,6 +22,17 @@ export function AgendaPage() {
   const [events, setEvents] = useState<PublicAgendaEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  // Cultos fixos da semana: aparecem mesmo sem evento e mesmo se a agenda falhar.
+  const [services, setServices] = useState<FixedService[]>([]);
+  const { congregacoes } = useCongregation();
+
+  useEffect(() => {
+    let active = true;
+    getSiteContent()
+      .then((site) => { if (active) setServices(fixedServices(site)); })
+      .catch(() => { /* Sem os cultos fixos, a agenda segue normalmente. */ });
+    return () => { active = false; };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,7 +57,8 @@ export function AgendaPage() {
   }, [events]);
 
   return <div><PublicPageHero eyebrow="Programação" title="Agenda da igreja" description="Acompanhe cultos, encontros, estudos e momentos especiais da AD Novo Tempo." /><div className="container-page pb-16 pt-2 sm:pb-20">
-    {loading ? <div className="mt-10 grid gap-5 md:grid-cols-2"><div className="h-52 animate-pulse rounded-2xl bg-surface-100" /><div className="h-52 animate-pulse rounded-2xl bg-surface-100" /></div> : error ? <Card className="mt-10 p-8 text-center"><CalendarDays size={32} className="mx-auto text-surface-300" /><h2 className="mt-4 text-lg font-bold text-surface-950">Não foi possível carregar a agenda</h2><p className="mt-2 text-sm text-surface-600">Tente novamente em alguns instantes.</p><Button className="mt-5" variant="outline" onClick={() => void load()}><RefreshCw size={16} />Tentar novamente</Button></Card> : events.length === 0 ? <div className="mt-10"><EmptyState title="Nenhum evento publicado" description="As próximas programações aparecerão aqui assim que forem cadastradas pela igreja." icon={CalendarDays} /></div> : <div className="mt-12 space-y-12">{grouped.map((group) => <section key={group.date.toISOString()}><div className="flex items-center gap-3"><span className="h-px flex-1 bg-surface-200" /><h2 className="text-sm font-extrabold uppercase tracking-[0.18em] text-primary-700">{monthTitle.format(group.date)}</h2><span className="h-px flex-1 bg-surface-200" /></div><div className="mt-6 grid gap-5 md:grid-cols-2">{group.events.map((event) => <PublicEventCard key={event.id} event={event} />)}</div></section>)}</div>}
+    {services.length > 0 && <section className="mt-10"><div className="flex items-center gap-3"><span className="h-px flex-1 bg-surface-200" /><h2 className="text-sm font-extrabold uppercase tracking-[0.18em] text-primary-700">Toda semana</h2><span className="h-px flex-1 bg-surface-200" /></div><WeeklyServices services={services} congregacoes={congregacoes} className="mt-6" /></section>}
+    {loading ? <div className="mt-10 grid gap-5 md:grid-cols-2"><div className="h-52 animate-pulse rounded-2xl bg-surface-100" /><div className="h-52 animate-pulse rounded-2xl bg-surface-100" /></div> : error ? <Card className="mt-10 p-8 text-center"><CalendarDays size={32} className="mx-auto text-surface-300" /><h2 className="mt-4 text-lg font-bold text-surface-950">Não foi possível carregar a agenda</h2><p className="mt-2 text-sm text-surface-600">Tente novamente em alguns instantes.</p><Button className="mt-5" variant="outline" onClick={() => void load()}><RefreshCw size={16} />Tentar novamente</Button></Card> : events.length === 0 ? (services.length > 0 ? <p className="mt-10 text-center text-sm text-surface-500">Nenhum evento especial publicado no momento.</p> : <div className="mt-10"><EmptyState title="Nenhum evento publicado" description="As próximas programações aparecerão aqui assim que forem cadastradas pela igreja." icon={CalendarDays} /></div>) : <div className="mt-12 space-y-12">{grouped.map((group) => <section key={group.date.toISOString()}><div className="flex items-center gap-3"><span className="h-px flex-1 bg-surface-200" /><h2 className="text-sm font-extrabold uppercase tracking-[0.18em] text-primary-700">{monthTitle.format(group.date)}</h2><span className="h-px flex-1 bg-surface-200" /></div><div className="mt-6 grid gap-5 md:grid-cols-2">{group.events.map((event) => <PublicEventCard key={event.id} event={event} />)}</div></section>)}</div>}
   </div></div>;
 }
 
