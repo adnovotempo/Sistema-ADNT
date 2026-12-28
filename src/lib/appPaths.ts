@@ -24,6 +24,8 @@ export const LOGO_PRINT_URL = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
 
 /** Áreas instaláveis como aplicativo: o Portal do Membro e a área administrativa. */
 export const MEMBER_APP_PATH = '/membro';
+/** Página pública de instalação: fica dentro do endereço do Portal para o navegador oferecer a instalação. */
+export const APP_DOWNLOAD_PATH = `${MEMBER_APP_PATH}/app`;
 export const ADMIN_APP_PATH = '/dashboard';
 /** Entrada da área administrativa dentro do aplicativo instalado. */
 export const ADMIN_APP_LOGIN_PATH = '/dashboard/entrar';

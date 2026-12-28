@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { HeartHandshake } from 'lucide-react';
 import { MemberProfileMenu } from '@/components/member/MemberProfileMenu';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { MemberBottomNavigation } from '@/components/layout/MemberBottomNavigation';
 import { NotificationBell } from '@/components/layout/NotificationBell';
+import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { PageTransition } from '@/components/common/PageTransition';
 import { LegalLinks } from '@/components/legal/LegalLinks';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,7 +46,7 @@ export function MemberLayout() {
         </div>
       </header>
       <MemberBottomNavigation />
-      <main><PageTransition transitionKey={`${location.pathname}${location.search}`}><Outlet /></PageTransition></main>
+      <main><Suspense fallback={<div className="route-fallback"><LoadingScreen message="Carregando..." /></div>}><PageTransition transitionKey={`${location.pathname}${location.search}`}><Outlet /></PageTransition></Suspense></main>
       <footer className="mt-12 border-t border-surface-200 bg-white">
         <div className="container-page flex flex-col gap-3 py-6 text-xs text-surface-500 md:flex-row md:items-center md:justify-between">
           <span className="flex items-center gap-2"><HeartHandshake size={15} className="text-primary-600" />Informação, comunhão e contribuição em um só lugar.</span>

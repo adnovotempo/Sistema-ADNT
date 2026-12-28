@@ -1,4 +1,3 @@
-import { VisitorsPage } from "@/pages/dashboard/pessoas/VisitorsPage";
 import { MediaPage } from '@/pages/public/MediaPage';
 import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -12,8 +11,6 @@ import { CurrentUserProvider } from '@/contexts/CurrentUserProvider';
 import { MemberProvider } from '@/contexts/MemberProvider';
 import { ToastProvider } from '@/contexts/ToastProvider';
 
-import { AdminLayout } from '@/layouts/AdminLayout';
-import { MemberLayout } from '@/layouts/MemberLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 
 import { MemberProtectedRoute } from '@/routes/MemberProtectedRoute';
@@ -21,33 +18,38 @@ import { PermissionRoute } from '@/routes/PermissionRoute';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 
 
-import { FamiliaDetailPage } from '@/pages/dashboard/familias/FamiliaDetailPage';
-import { FamiliaFormPage } from '@/pages/dashboard/familias/FamiliaFormPage';
-import { FamiliasPage } from '@/pages/dashboard/familias/FamiliasPage';
 
-import { PessoaDetailPage } from '@/pages/dashboard/pessoas/PessoaDetailPage';
-import { PessoaFormPage } from '@/pages/dashboard/pessoas/PessoaFormPage';
-import { PessoasPage } from '@/pages/dashboard/pessoas/PessoasPage';
 
-import { LoginPage } from '@/pages/auth/LoginPage';
 
-import { MemberActivationPage } from '@/pages/member/MemberActivationPage';
-import { MemberLoginPage } from '@/pages/member/MemberLoginPage';
-import { MemberPortalPage } from '@/pages/member/MemberPortalPage';
 
 import { AgendaPage } from '@/pages/public/AgendaPage';
 import { ChurchPage } from '@/pages/public/ChurchPage';
 import { CongregationsPage } from '@/pages/public/CongregationsPage';
 import { ContactPage } from '@/pages/public/ContactPage';
 import { HomePage } from '@/pages/public/HomePage';
-import { APP_DOWNLOAD_PATH, AppDownloadPage } from '@/pages/public/AppDownloadPage';
+import { AppDownloadPage } from '@/pages/public/AppDownloadPage';
 import { MissionsPage } from '@/pages/public/MissionsPage';
 import { PublicRegistrationPage } from '@/pages/public/PublicRegistrationPage';
 import { PublicVisitorRegistrationPage } from '@/pages/public/PublicVisitorRegistrationPage';
 import { PRIVATE_MEMBER_REGISTRATION_PATH } from '@/lib/publicRegistration';
-import { ROUTER_BASENAME } from '@/lib/appPaths';
-import { AdminLeadershipClass, LeadershipClass, LeadershipDepartment, LeadershipHub, LeadershipMinistry, LeadershipDiaconato } from '@/pages/member/leadership/LeadershipPages';
-import { DashboardIndex } from '@/pages/dashboard/DashboardIndex';
+import { APP_DOWNLOAD_PATH, ROUTER_BASENAME } from '@/lib/appPaths';
+// O Portal do Membro e o painel são baixados só quando a pessoa entra neles.
+import {
+  AdminLayout,
+  AdminLeadershipClass,
+  AreaPreloader,
+  DashboardIndex,
+  LeadershipClass,
+  LeadershipDepartment,
+  LeadershipDiaconato,
+  LeadershipHub,
+  LeadershipMinistry,
+  LoginPage,
+  MemberActivationPage,
+  MemberLayout,
+  MemberLoginPage,
+  MemberPortalPage,
+} from '@/routes/lazyRoutes';
 import { StandaloneScopeGuard } from '@/routes/StandaloneScopeGuard';
 import { ScrollToTop } from '@/routes/ScrollToTop';
 import { StorageNotice } from '@/components/legal/StorageNotice';
@@ -58,6 +60,48 @@ import { TermsOfUsePage } from '@/pages/public/legal/TermsOfUsePage';
 /* ============================================================
    LAZY LOADING
 ============================================================ */
+
+const PessoasPage = lazy(() =>
+  import('@/pages/dashboard/pessoas/PessoasPage').then((module) => ({
+    default: module.PessoasPage,
+  }))
+);
+
+const PessoaFormPage = lazy(() =>
+  import('@/pages/dashboard/pessoas/PessoaFormPage').then((module) => ({
+    default: module.PessoaFormPage,
+  }))
+);
+
+const PessoaDetailPage = lazy(() =>
+  import('@/pages/dashboard/pessoas/PessoaDetailPage').then((module) => ({
+    default: module.PessoaDetailPage,
+  }))
+);
+
+const VisitorsPage = lazy(() =>
+  import('@/pages/dashboard/pessoas/VisitorsPage').then((module) => ({
+    default: module.VisitorsPage,
+  }))
+);
+
+const FamiliasPage = lazy(() =>
+  import('@/pages/dashboard/familias/FamiliasPage').then((module) => ({
+    default: module.FamiliasPage,
+  }))
+);
+
+const FamiliaFormPage = lazy(() =>
+  import('@/pages/dashboard/familias/FamiliaFormPage').then((module) => ({
+    default: module.FamiliaFormPage,
+  }))
+);
+
+const FamiliaDetailPage = lazy(() =>
+  import('@/pages/dashboard/familias/FamiliaDetailPage').then((module) => ({
+    default: module.FamiliaDetailPage,
+  }))
+);
 
 const FinancePage = lazy(() =>
   import('@/pages/dashboard/financeiro/FinancePage').then((module) => ({
@@ -306,6 +350,7 @@ function App() {
                     <ScrollToTop />
                     <StorageNotice />
                     <AppUpdateWatcher />
+                    <AreaPreloader />
                     <Suspense
                       fallback={
                         <LoadingScreen message="Carregando módulo..." />
@@ -386,7 +431,9 @@ function App() {
                           path="/membro"
                           element={
                             <MemberProtectedRoute>
-                              <MemberLayout />
+                              <Suspense fallback={<LoadingScreen message="Carregando seu portal..." />}>
+                                <MemberLayout />
+                              </Suspense>
                             </MemberProtectedRoute>
                           }
                         >
@@ -411,7 +458,9 @@ function App() {
                           path="/dashboard"
                           element={
                             <ProtectedRoute>
-                              <AdminLayout />
+                              <Suspense fallback={<LoadingScreen message="Verificando autorização..." />}>
+                                <AdminLayout />
+                              </Suspense>
                             </ProtectedRoute>
                           }
                         >

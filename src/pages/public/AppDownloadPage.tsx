@@ -4,12 +4,9 @@ import { Link, Navigate } from 'react-router-dom';
 import { ClockDial } from '@/components/public/ClockDial';
 import { Button } from '@/components/ui/Button';
 import { SegmentedTabs } from '@/components/ui/SegmentedTabs';
-import { MEMBER_APP_PATH, absoluteAppUrl, assetUrl, isStandaloneDisplay } from '@/lib/appPaths';
+import { APP_DOWNLOAD_PATH, MEMBER_APP_PATH, absoluteAppUrl, assetUrl, isStandaloneDisplay } from '@/lib/appPaths';
 import { chromeIntentUrl, detectInstallDevice, isInAppBrowser, isIosAlternativeBrowser, type InstallDevice } from '@/lib/installDevice';
 import { clearInstallPrompt, enableMemberAppManifest, getInstallPrompt, subscribeInstallPrompt, type InstallPromptEvent } from '@/lib/memberApp';
-
-/** A página fica dentro do endereço do Portal para o navegador oferecer a instalação. */
-export const APP_DOWNLOAD_PATH = `${MEMBER_APP_PATH}/app`;
 
 const DEVICES: readonly { id: InstallDevice; label: string }[] = [
   { id: 'android', label: 'Android' },

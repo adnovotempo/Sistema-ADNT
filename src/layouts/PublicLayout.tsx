@@ -1,3 +1,4 @@
+import { preloadArea } from '@/routes/lazyRoutes';
 import { LOGO_URL } from '@/lib/appPaths';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +19,13 @@ const links = [
 
 const loginButtonBase =
   'inline-flex items-center justify-center gap-2 font-semibold transition focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55';
+
+/** Ao encostar no botão, adianta o download da área para a tela abrir sem espera. */
+const warm = (path: string) => ({
+  onPointerEnter: () => preloadArea(path),
+  onFocus: () => preloadArea(path),
+  onTouchStart: () => preloadArea(path),
+});
 
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
@@ -62,6 +70,7 @@ export function PublicLayout() {
             <button
               type="button"
               onClick={() => navigate('/membro/login')}
+              {...warm('/membro/login')}
               className={`${loginButtonBase} sheen h-9 whitespace-nowrap rounded-full bg-primary-600 px-3.5 text-xs text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-700 hover:shadow-glow active:translate-y-0 active:bg-primary-800`}
             >
               <UserRound size={15} />
@@ -69,7 +78,7 @@ export function PublicLayout() {
               <ArrowRight size={15} />
             </button>
             <button type="button" onClick={() => navigate('/membro/app')} title="Baixar o aplicativo" aria-label="Baixar o aplicativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><Smartphone size={16} /></button>
-            <button type="button" onClick={() => navigate('/login')} title="Acesso administrativo" aria-label="Acesso administrativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><ShieldCheck size={16} /></button>
+            <button type="button" onClick={() => navigate('/login')} {...warm('/login')} title="Acesso administrativo" aria-label="Acesso administrativo" className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors duration-300 ${overHero ? 'border-white/25 text-surface-200 hover:border-white/60 hover:bg-white/10 hover:text-white' : 'border-surface-300 text-surface-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700'}`}><ShieldCheck size={16} /></button>
           </div>
           <button
             type="button"
@@ -102,6 +111,7 @@ export function PublicLayout() {
                   setOpen(false);
                   navigate('/membro/login');
                 }}
+                {...warm('/membro/login')}
                 className={`${loginButtonBase} mt-3 h-10 w-full rounded-lg bg-primary-600 px-4 text-sm text-white shadow-soft hover:bg-primary-700`}
               >
                 <UserRound size={16} />
@@ -109,7 +119,7 @@ export function PublicLayout() {
                 <ArrowRight size={15} />
               </button>
               <button type="button" onClick={() => { setOpen(false); navigate('/membro/app'); }} className={`${loginButtonBase} h-10 w-full rounded-lg border border-primary-200 bg-primary-50 px-4 text-sm text-primary-800 hover:bg-primary-100`}><Smartphone size={16} />Baixar o aplicativo</button>
-              <button type="button" onClick={() => { setOpen(false); navigate('/login'); }} className={`${loginButtonBase} h-10 w-full rounded-lg border border-surface-300 px-4 text-sm text-surface-600 hover:bg-surface-50 hover:text-surface-950`}><ShieldCheck size={16} />Acesso administrativo</button>
+              <button type="button" onClick={() => { setOpen(false); navigate('/login'); }} {...warm('/login')} className={`${loginButtonBase} h-10 w-full rounded-lg border border-surface-300 px-4 text-sm text-surface-600 hover:bg-surface-50 hover:text-surface-950`}><ShieldCheck size={16} />Acesso administrativo</button>
             </nav>
           </div>
         )}
