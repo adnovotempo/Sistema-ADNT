@@ -7,7 +7,18 @@ const at = (path) => new URL(path.replace(/^\/+/, ''), BASE).href;
 const INDEX = at('index.html');
 const APP_SHELL = [at('membro.webmanifest'), at('admin.webmanifest'), at('logo-adnt.png'), at('icons/icon-192.png'), at('icons/icon-512.png')];
 
-self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())); });
+// Guarda a página inicial já na instalação: como o cache muda a cada publicação,
+// sem isso o aplicativo não abriria sem internet logo depois de uma atualização.
+const precacheIndex = (cache) => fetch(new Request(INDEX, { cache: 'reload' }))
+  .then((response) => {
+    if (!response.ok) return undefined;
+    // Resposta que passou por redirecionamento não pode ser devolvida numa navegação.
+    const clean = response.redirected ? new Response(response.body, { status: response.status, statusText: response.statusText, headers: response.headers }) : response;
+    return cache.put(INDEX, clean);
+  })
+  .catch(() => undefined);
+
+self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.all([cache.addAll(APP_SHELL), precacheIndex(cache)])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (event) => { event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;

@@ -52,7 +52,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus(data.session ? 'authenticated' : 'unauthenticated');
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      // Entrou ou saiu alguém: as assinaturas em memória são buscadas de novo.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') clearSignatureCache();
       if (!mounted) return;
       setSession((current) => keepSameUser(current, mapSession(nextSession)));
       setStatus(nextSession ? 'authenticated' : 'unauthenticated');

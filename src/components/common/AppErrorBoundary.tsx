@@ -1,5 +1,6 @@
 import { LOGO_URL } from '@/lib/appPaths';
-import { isChunkLoadError, reloadOncePerBuild } from '@/lib/appUpdate';
+import { canReloadForBuild, isChunkLoadError, reloadOncePerBuild } from '@/lib/appUpdate';
+import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface AppErrorBoundaryProps {
@@ -8,19 +9,23 @@ interface AppErrorBoundaryProps {
 
 interface AppErrorBoundaryState {
   hasError: boolean;
+  /** Buscando a versão nova depois de um pedaço do sistema que não existe mais. */
+  reloading: boolean;
 }
 
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
-  state: AppErrorBoundaryState = { hasError: false };
+  state: AppErrorBoundaryState = { hasError: false, reloading: false };
 
-  static getDerivedStateFromError(): AppErrorBoundaryState {
-    return { hasError: true };
+  // Depois de uma publicação, uma aba antiga pode pedir um pedaço do sistema
+  // que não existe mais. Nesse caso a tela mostra a espera e recarrega uma
+  // única vez por versão; qualquer outro erro mostra a tela de recuperação.
+  static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
+    return { hasError: true, reloading: isChunkLoadError(error) && canReloadForBuild() };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Falha inesperada ao renderizar o sistema.', error, info);
-    // Pedaço do sistema que sumiu depois de uma publicação: busca a versão nova.
-    if (isChunkLoadError(error)) reloadOncePerBuild();
+    if (this.state.reloading && !reloadOncePerBuild()) this.setState({ reloading: false });
   }
 
   private reloadWithoutOldCache = async () => {
@@ -33,6 +38,9 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    if (this.state.reloading) {
+      return <main className="flex min-h-screen items-center justify-center bg-surface-50 p-5"><LoadingScreen message="Buscando a versão mais recente..." /></main>;
+    }
 
     return (
       <main className="flex min-h-screen items-center justify-center bg-surface-50 p-5">

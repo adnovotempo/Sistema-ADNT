@@ -90,6 +90,19 @@ export function imageUrl(raw: string) {
     return "";
   }
 }
+/** Mantém só itens que sejam objeto e acerta o tipo de cada campo, sem descartar o que está incompleto. */
+function normalizeFixedServices(value: unknown): FixedService[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null && !Array.isArray(item))
+    .map((item) => ({
+      dia: typeof item.dia === 'number' && Number.isInteger(item.dia) ? item.dia : 0,
+      hora: typeof item.hora === 'string' ? item.hora : '',
+      titulo: typeof item.titulo === 'string' ? item.titulo : '',
+      congregacao_id: typeof item.congregacao_id === 'string' && item.congregacao_id ? item.congregacao_id : null,
+    }));
+}
+
 /**
  * Conteúdo do site para a tela de edição. `hasFixedServices` diz se o banco já
  * tem a coluna dos cultos fixos (atualização de 28/12/2026); sem ela, a tela
@@ -104,7 +117,7 @@ export async function getSiteContentForEditing(): Promise<{ site: SiteContent; h
   if (error) throw error;
   const hasFixedServices = Object.prototype.hasOwnProperty.call(data, 'cultos_fixos');
   const site = { ...defaultSite, ...data } as SiteContent;
-  if (!Array.isArray(site.cultos_fixos)) site.cultos_fixos = [];
+  site.cultos_fixos = normalizeFixedServices(site.cultos_fixos);
   return { site, hasFixedServices };
 }
 export async function getSiteContent(): Promise<SiteContent> {

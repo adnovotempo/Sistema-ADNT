@@ -3,6 +3,8 @@ import { useToast } from '@/hooks/useToast';
 import { hasNewerBuild } from '@/lib/appUpdate';
 
 const CHECK_INTERVAL_MS = 15 * 60_000;
+// Folga para a conferência periódica não ser descartada por alguns milissegundos.
+const MIN_GAP_MS = 10 * 60_000;
 
 /**
  * Avisa quem está com o sistema aberto quando uma versão nova é publicada.
@@ -34,18 +36,21 @@ export function AppUpdateWatcher() {
     };
     const onControllerChange = () => { void notifyIfOutdated(); };
 
-    // Com o sistema aberto por muito tempo, procura versão nova ao voltar para a tela.
-    const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < CHECK_INTERVAL_MS) return;
+    // Com o sistema aberto por muito tempo, procura versão nova ao voltar para a
+    // tela e também de tempos em tempos (aba que fica visível o dia todo).
+    const checkForUpdate = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < MIN_GAP_MS) return;
       lastCheck = Date.now();
       void sw.getRegistration().then((registration) => registration?.update()).catch(() => undefined);
     };
 
     sw.addEventListener('controllerchange', onControllerChange);
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    const timer = window.setInterval(checkForUpdate, CHECK_INTERVAL_MS);
     return () => {
       sw.removeEventListener('controllerchange', onControllerChange);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      document.removeEventListener('visibilitychange', checkForUpdate);
+      window.clearInterval(timer);
     };
   }, [showToast]);
 

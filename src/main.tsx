@@ -5,7 +5,6 @@ import { EnvironmentConfigurationScreen } from '@/components/common/EnvironmentC
 import { hasSupabaseConfiguration } from '@/lib/supabase';
 import { APP_BASE, assetUrl, installedAppHome, isAllowedInStandalone, isStandaloneDisplay } from '@/lib/appPaths';
 import { captureInstallPrompt } from '@/lib/memberApp';
-import { reloadOncePerBuild } from '@/lib/appUpdate';
 import '@/lib/motion';
 import App from './App.tsx';
 import '@fontsource-variable/inter';
@@ -23,12 +22,6 @@ document.addEventListener('gesturestart', preventGestureZoom, { passive: false }
 document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
 
 captureInstallPrompt();
-
-// Depois de uma publicação, uma aba antiga pode pedir um pedaço do sistema que
-// não existe mais: recarrega uma única vez para buscar a versão nova.
-window.addEventListener('vite:preloadError', (event) => {
-  if (reloadOncePerBuild()) event.preventDefault();
-});
 
 // Em modo aplicativo, cada ícone mostra só a sua área: o Portal do Membro ou
 // a área administrativa. Instalações antigas abriam o site inteiro.

@@ -27,8 +27,8 @@ const RELOAD_KEY = 'adnt-recarregou';
  * Devolve false quando já tentou nesta versão (para nunca entrar em laço).
  */
 export function reloadOncePerBuild(): boolean {
+  if (!canReloadForBuild()) return false;
   try {
-    if (sessionStorage.getItem(RELOAD_KEY) === APP_BUILD) return false;
     sessionStorage.setItem(RELOAD_KEY, APP_BUILD);
   } catch {
     return false;
@@ -37,8 +37,21 @@ export function reloadOncePerBuild(): boolean {
   return true;
 }
 
+/**
+ * Diz se a recarga automática ainda pode ser tentada nesta versão. Sem
+ * internet não adianta recarregar: a pessoa ficaria na tela de erro do navegador.
+ */
+export function canReloadForBuild(): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  try {
+    return sessionStorage.getItem(RELOAD_KEY) !== APP_BUILD;
+  } catch {
+    return false;
+  }
+}
+
 /** Erro típico de um pedaço do sistema que não pôde ser baixado. */
 export function isChunkLoadError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '');
-  return /dynamically imported module|Importing a module script failed|module script/i.test(message);
+  return /dynamically imported module|Importing a module script failed|module script|not a valid JavaScript MIME type|Unable to preload CSS/i.test(message);
 }
