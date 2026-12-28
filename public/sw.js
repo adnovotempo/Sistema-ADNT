@@ -1,4 +1,5 @@
-const CACHE_NAME = 'adnt-app-v32-logo-leve';
+// O nome do cache abaixo é trocado sozinho a cada publicação (vite.config.ts).
+const CACHE_NAME = 'adnt-app-local';
 // Caminhos relativos ao local do service worker: funciona na raiz (Netlify)
 // e em subpastas (GitHub Pages).
 const BASE = new URL('./', self.location.href);
@@ -28,7 +29,10 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-      if (response.ok) {
+      // Um arquivo que deixou de existir volta como a página inicial (HTML).
+      // Guardar isso deixaria o aparelho com um pedaço quebrado para sempre.
+      const isHtml = (response.headers.get('content-type') || '').includes('text/html');
+      if (response.ok && !isHtml) {
         const copy = response.clone();
         void caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
       }

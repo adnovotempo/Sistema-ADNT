@@ -51,6 +51,7 @@ import { DashboardIndex } from '@/pages/dashboard/DashboardIndex';
 import { StandaloneScopeGuard } from '@/routes/StandaloneScopeGuard';
 import { ScrollToTop } from '@/routes/ScrollToTop';
 import { StorageNotice } from '@/components/legal/StorageNotice';
+import { AppUpdateWatcher } from '@/components/pwa/AppUpdateWatcher';
 import { PrivacyPolicyPage } from '@/pages/public/legal/PrivacyPolicyPage';
 import { TermsOfUsePage } from '@/pages/public/legal/TermsOfUsePage';
 
@@ -304,6 +305,7 @@ function App() {
                     <StandaloneScopeGuard />
                     <ScrollToTop />
                     <StorageNotice />
+                    <AppUpdateWatcher />
                     <Suspense
                       fallback={
                         <LoadingScreen message="Carregando módulo..." />

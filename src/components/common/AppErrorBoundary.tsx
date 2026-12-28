@@ -1,4 +1,5 @@
 import { LOGO_URL } from '@/lib/appPaths';
+import { isChunkLoadError, reloadOncePerBuild } from '@/lib/appUpdate';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface AppErrorBoundaryProps {
@@ -18,6 +19,8 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Falha inesperada ao renderizar o sistema.', error, info);
+    // Pedaço do sistema que sumiu depois de uma publicação: busca a versão nova.
+    if (isChunkLoadError(error)) reloadOncePerBuild();
   }
 
   private reloadWithoutOldCache = async () => {
@@ -46,7 +49,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             Não foi possível abrir esta tela
           </h1>
           <p className="mt-3 text-sm leading-6 text-surface-600">
-            Atualize a página para carregar a versão mais recente. Se o problema continuar, reinicie o servidor local.
+            Atualize a página para carregar a versão mais recente. Se o problema continuar, feche o sistema e abra de novo ou avise a secretaria.
           </p>
           <button
             type="button"
