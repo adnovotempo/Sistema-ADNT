@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AuthContextValue, AuthSession, AuthStatus, LoginCredentials, LoginResult } from '@/types/auth';
 import { supabase } from '@/lib/supabase';
+import { clearSignatureCache } from '@/services/assinaturas';
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -73,6 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
+    // As assinaturas em memória não ficam para a próxima pessoa que usar o aparelho.
+    clearSignatureCache();
     setSession(null);
     setStatus('unauthenticated');
   }, []);

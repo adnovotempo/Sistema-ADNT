@@ -1,11 +1,10 @@
 import { assetUrl } from '@/lib/appPaths';
+import { loadSignature } from '@/services/assinaturas';
 import type { MemberCard } from '@/types/membership';
 import { formatCongregationLabel } from '@/utils/format';
 
 const date = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 const LOGO_PATH = assetUrl('/Logo_AD_Novo_Tempo_transparente.png');
-const PASTOR_SIGNATURE_PATH = assetUrl('/assinatura-pastor-claudomiro.png');
-const SECRETARY_SIGNATURE_PATH = assetUrl('/assinatura-secretario-guilherme.png');
 
 const WIDTH = 1011;
 const HEIGHT = 638;
@@ -148,8 +147,10 @@ async function drawBack(context: CanvasRenderingContext2D, card: MemberCard) {
   context.lineTo(WIDTH - 56, 424);
   context.stroke();
 
-  await drawImage(context, PASTOR_SIGNATURE_PATH, 96, 438, 320, 82);
-  await drawImage(context, SECRETARY_SIGNATURE_PATH, 596, 438, 320, 82);
+  // As assinaturas vêm da área protegida (só para quem está logado).
+  const [pastorSignature, secretarySignature] = await Promise.all([loadSignature('pastor'), loadSignature('secretario-cartao')]);
+  await drawImage(context, pastorSignature, 96, 438, 320, 82);
+  await drawImage(context, secretarySignature, 596, 438, 320, 82);
   signature(context, 'Pr. Claudomiro Santos Silva', 'Pastor Presidente', 96, 534, 320);
   signature(context, 'Guilherme Santos Silva', 'Secretário-Geral', 596, 534, 320);
   drawFooterStripe(context);

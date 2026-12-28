@@ -1,4 +1,5 @@
 import { SiteContentSettings } from '@/components/public/SiteContentSettings';
+import { SignatureSettings } from '@/components/documentos/SignatureSettings';
 import { BirthdaySettings } from '@/components/pessoas/BirthdaySettings';
 import { useEffect, useMemo, useState } from 'react';
 import { Building2, CheckCircle2, KeyRound, Save, Settings, ShieldCheck, UserRound } from 'lucide-react';
@@ -107,6 +108,7 @@ export function SettingsPage() {
       </div>
     </div>
     {canViewInstitution && congregacaoAtualId && <BirthdaySettings congregacaoId={congregacaoAtualId} canEdit={canManageInstitution} />}
+    {canManageInstitution && usuario?.scope === 'global' && <SignatureSettings />}
     {canManageInstitution && usuario?.scope === 'global' && <SiteContentSettings />}
   </div>;
 }

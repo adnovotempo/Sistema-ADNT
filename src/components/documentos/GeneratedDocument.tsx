@@ -1,4 +1,5 @@
-import { LOGO_PRINT_URL, assetUrl } from '@/lib/appPaths';
+import { LOGO_PRINT_URL } from '@/lib/appPaths';
+import { loadSignature, type SignatureSlot } from '@/services/assinaturas';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GeneratedDocumentData } from '@/types/documentGeneration';
 import { PESSOA_ESTADO_CIVIL_LABELS, PESSOA_STATUS_LABELS } from '@/types/pessoa';
@@ -18,8 +19,10 @@ function Balloons({ bottom = false }: { bottom?: boolean }) {
 }
 // Remove only transparent padding at render time so both signatures occupy
 // comparable visual areas. Source images, strokes, colors and proportions remain intact.
-function SignatureImage({src,alt}:{src:string;alt:string}) {
-  const [rendered,setRendered] = useState(src);
+// A imagem vem da área protegida (só para quem está logado). Enquanto carrega,
+// o marcador data-signature-ready="false" segura a exportação do documento.
+function SignatureImage({slot,alt}:{slot:SignatureSlot;alt:string}) {
+  const [rendered,setRendered] = useState<string|null>(null);
   useEffect(() => {
     let active=true;
     const original=new Image();
@@ -38,13 +41,13 @@ function SignatureImage({src,alt}:{src:string;alt:string}) {
       target.drawImage(original,left,top,w,h,padding,padding,w,h);
       if(active)setRendered(fitted.toDataURL('image/png'));
     };
-    original.src=src;
+    void loadSignature(slot).then((src)=>{ if(active) original.src=src; });
     return()=>{active=false;};
-  },[src]);
-  return <img src={rendered} alt={alt} data-signature-ready={rendered!==src} />;
+  },[slot]);
+  return rendered ? <img src={rendered} alt={alt} data-signature-ready={true} /> : <span data-signature-ready={false} />;
 }
 function Signatures({ data }: { data: GeneratedDocumentData }) {
-  return <div className="doc-signatures"><div className="doc-signature">{data.signatures && <SignatureImage src={assetUrl("/assinatura-secretario-guilherme-certificados.png")} alt="Assinatura do Secretário-Geral" />}<span className="doc-sign-line" /><strong>Guilherme Santos Silva</strong><small>Secretário-Geral</small></div><img src={logo} className="doc-footer-logo" alt="AD Novo Tempo" /><div className="doc-signature">{data.signatures && <SignatureImage src={assetUrl("/assinatura-pastor-claudomiro.png")} alt="Assinatura do Pastor Presidente" />}<span className="doc-sign-line" /><strong>Claudomiro Santos Silva</strong><small>Pastor Presidente</small></div></div>;
+  return <div className="doc-signatures"><div className="doc-signature">{data.signatures && <SignatureImage slot="secretario-certificado" alt="Assinatura do Secretário-Geral" />}<span className="doc-sign-line" /><strong>Guilherme Santos Silva</strong><small>Secretário-Geral</small></div><img src={logo} className="doc-footer-logo" alt="AD Novo Tempo" /><div className="doc-signature">{data.signatures && <SignatureImage slot="pastor" alt="Assinatura do Pastor Presidente" />}<span className="doc-sign-line" /><strong>Claudomiro Santos Silva</strong><small>Pastor Presidente</small></div></div>;
 }
 function Field({ label, children, wide = false }: { label: string; children?: ReactNode; wide?: boolean }) {
   return <div className={`member-field ${wide ? 'member-field-wide' : ''}`}><span>{label}</span><p>{children || 'Não informado'}</p></div>;
